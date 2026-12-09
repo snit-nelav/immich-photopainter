@@ -18,10 +18,10 @@
   --rule: #3a3a3a;           /* decorative separators only */
 
   /* Action colour — primary buttons, selected choices, links */
-  --accent: #b8ff3d;         /* lime — 17.4:1 on black; black text on it 17.4:1 */
-  --accent-hover: #d4ff85;
+  --accent: #a8ff00;         /* lime — 17.0:1 on black; black text on it 17.0:1 */
+  --accent-hover: #c2ff4c;
   --accent-ink: #000;
-  --accent-soft: #1a2b06;    /* selected card background (white text 15.1:1) */
+  --accent-soft: #1e2d00;    /* selected card background (white text 14.7:1) */
 
   /* Status colours — never alone: always icon + words */
   --ok: var(--accent);       /* positive status always uses the chosen colour */
@@ -156,18 +156,19 @@ code { font-family: var(--mono); font-size: 0.95em; }
 }
 .lang-switch select { width: auto; min-height: 2.75rem; }
 
-/* Accent colour picker (top right). Every accent keeps >= 7.7:1 against
-   black, both as text on black and as black text on the accent. */
-:root[data-accent="lime"] { --accent: #b8ff3d; --accent-hover: #d0ff80; --accent-soft: #1d2809; }
-:root[data-accent="mint"] { --accent: #4dffb8; --accent-hover: #8bffd0; --accent-soft: #0c281d; }
-:root[data-accent="teal"] { --accent: #2ee6d0; --accent-hover: #77eee0; --accent-soft: #072421; }
-:root[data-accent="sky"] { --accent: #5cc8ff; --accent-hover: #95dbff; --accent-soft: #0e2028; }
-:root[data-accent="blue"] { --accent: #8aaeff; --accent-hover: #b2caff; --accent-soft: #161b28; }
-:root[data-accent="violet"] { --accent: #c9a3ff; --accent-hover: #dbc3ff; --accent-soft: #201a28; }
-:root[data-accent="pink"] { --accent: #ff7ac8; --accent-hover: #ffa8db; --accent-soft: #281320; }
-:root[data-accent="red"] { --accent: #ff6e6e; --accent-hover: #ffa0a0; --accent-soft: #281111; }
-:root[data-accent="orange"] { --accent: #ff9f43; --accent-hover: #ffc084; --accent-soft: #28190a; }
-:root[data-accent="yellow"] { --accent: #ffe14d; --accent-hover: #ffeb8b; --accent-soft: #28240c; }
+/* Accent colour picker (top right). Fully saturated "pop" colours; every
+   one keeps >= 5.9:1 against black (WCAG AA), both as text on black and as
+   black text on the accent. */
+:root[data-accent="lime"] { --accent: #a8ff00; --accent-hover: #c2ff4c; --accent-soft: #1e2d00; }
+:root[data-accent="mint"] { --accent: #00ff9c; --accent-hover: #4cffb9; --accent-soft: #002d1c; }
+:root[data-accent="teal"] { --accent: #00e6c8; --accent-hover: #4cedd8; --accent-soft: #002924; }
+:root[data-accent="sky"] { --accent: #00b8ff; --accent-hover: #4ccdff; --accent-soft: #00212d; }
+:root[data-accent="blue"] { --accent: #3d8cff; --accent-hover: #77aeff; --accent-soft: #0a192d; }
+:root[data-accent="violet"] { --accent: #b45cff; --accent-hover: #ca8cff; --accent-soft: #20102d; }
+:root[data-accent="pink"] { --accent: #ff2d9b; --accent-hover: #ff6cb9; --accent-soft: #2d081b; }
+:root[data-accent="red"] { --accent: #ff3b3b; --accent-hover: #ff7575; --accent-soft: #2d0a0a; }
+:root[data-accent="orange"] { --accent: #ff8800; --accent-hover: #ffab4c; --accent-soft: #2d1800; }
+:root[data-accent="yellow"] { --accent: #ffd500; --accent-hover: #ffe14c; --accent-soft: #2d2600; }
 .accent-picker { position: relative; }
 .btn-accent { min-height: 2.75rem; padding: 0 var(--s4); gap: var(--s2); }
 .accent-dot { width: 1.1rem; height: 1.1rem; border-radius: 50%; background: var(--accent); border: 2px solid #fff; flex: none; }
