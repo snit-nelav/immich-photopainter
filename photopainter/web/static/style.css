@@ -157,18 +157,18 @@ code { font-family: var(--mono); font-size: 0.95em; }
 .lang-switch select { width: auto; min-height: 2.75rem; }
 
 /* Accent colour picker (top right). Fully saturated "pop" colours; every
-   one keeps >= 5.9:1 against black (WCAG AA), both as text on black and as
+   one keeps >= 5.3:1 against black (WCAG AA), both as text on black and as
    black text on the accent. */
 :root[data-accent="lime"] { --accent: #a8ff00; --accent-hover: #c2ff4c; --accent-soft: #1e2d00; }
 :root[data-accent="mint"] { --accent: #00ff9c; --accent-hover: #4cffb9; --accent-soft: #002d1c; }
-:root[data-accent="teal"] { --accent: #00e6c8; --accent-hover: #4cedd8; --accent-soft: #002924; }
-:root[data-accent="sky"] { --accent: #00b8ff; --accent-hover: #4ccdff; --accent-soft: #00212d; }
-:root[data-accent="blue"] { --accent: #3d8cff; --accent-hover: #77aeff; --accent-soft: #0a192d; }
-:root[data-accent="violet"] { --accent: #b45cff; --accent-hover: #ca8cff; --accent-soft: #20102d; }
-:root[data-accent="pink"] { --accent: #ff2d9b; --accent-hover: #ff6cb9; --accent-soft: #2d081b; }
-:root[data-accent="red"] { --accent: #ff3b3b; --accent-hover: #ff7575; --accent-soft: #2d0a0a; }
-:root[data-accent="orange"] { --accent: #ff8800; --accent-hover: #ffab4c; --accent-soft: #2d1800; }
-:root[data-accent="yellow"] { --accent: #ffd500; --accent-hover: #ffe14c; --accent-soft: #2d2600; }
+:root[data-accent="teal"] { --accent: #00f0d8; --accent-hover: #4cf4e2; --accent-soft: #002b26; }
+:root[data-accent="sky"] { --accent: #00c3ff; --accent-hover: #4cd5ff; --accent-soft: #00232d; }
+:root[data-accent="blue"] { --accent: #2f86ff; --accent-hover: #6ea9ff; --accent-soft: #08182d; }
+:root[data-accent="violet"] { --accent: #b14dff; --accent-hover: #c882ff; --accent-soft: #1f0d2d; }
+:root[data-accent="pink"] { --accent: #ff0099; --accent-hover: #ff4cb7; --accent-soft: #2d001b; }
+:root[data-accent="red"] { --accent: #ff0000; --accent-hover: #ff4c4c; --accent-soft: #2d0000; }
+:root[data-accent="orange"] { --accent: #ff7a00; --accent-hover: #ffa14c; --accent-soft: #2d1500; }
+:root[data-accent="yellow"] { --accent: #ffe100; --accent-hover: #ffea4c; --accent-soft: #2d2800; }
 .accent-picker { position: relative; }
 .btn-accent { min-height: 2.75rem; padding: 0 var(--s4); gap: var(--s2); }
 .accent-dot { width: 1.1rem; height: 1.1rem; border-radius: 50%; background: var(--accent); border: 2px solid #fff; flex: none; }
@@ -178,6 +178,16 @@ code { font-family: var(--mono); font-size: 0.95em; }
 .accent-swatch:hover { background: #262626; }
 .accent-swatch input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
 .accent-swatch-dot { position: relative; width: 1.75rem; height: 1.75rem; border-radius: 50%; background: var(--c); flex: none; }
+.accent-swatch input[value="lime"] ~ .accent-swatch-dot { --c: #a8ff00; }
+.accent-swatch input[value="mint"] ~ .accent-swatch-dot { --c: #00ff9c; }
+.accent-swatch input[value="teal"] ~ .accent-swatch-dot { --c: #00f0d8; }
+.accent-swatch input[value="sky"] ~ .accent-swatch-dot { --c: #00c3ff; }
+.accent-swatch input[value="blue"] ~ .accent-swatch-dot { --c: #2f86ff; }
+.accent-swatch input[value="violet"] ~ .accent-swatch-dot { --c: #b14dff; }
+.accent-swatch input[value="pink"] ~ .accent-swatch-dot { --c: #ff0099; }
+.accent-swatch input[value="red"] ~ .accent-swatch-dot { --c: #ff0000; }
+.accent-swatch input[value="orange"] ~ .accent-swatch-dot { --c: #ff7a00; }
+.accent-swatch input[value="yellow"] ~ .accent-swatch-dot { --c: #ffe100; }
 .accent-swatch input:checked ~ .accent-swatch-dot { box-shadow: 0 0 0 2px #000, 0 0 0 4px #fff; }
 .accent-swatch input:checked ~ .accent-swatch-dot::after {
   content: "✓"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
@@ -185,6 +195,31 @@ code { font-family: var(--mono); font-size: 0.95em; }
 }
 .accent-swatch input:checked ~ .accent-swatch-name { font-weight: 700; }
 .accent-swatch input:focus-visible ~ .accent-swatch-dot { outline: 3px solid #fff; outline-offset: 5px; }
+
+/* Wide-gamut screens (Mac, iPhone, recent Android): the same colours pushed
+   to Display P3, noticeably more vivid than anything sRGB can show. */
+@supports (color: color(display-p3 1 1 1)) {
+  :root[data-accent="lime"], :root:not([data-accent]) { --accent: color(display-p3 0.659 1 0); }
+  .accent-swatch input[value="lime"] ~ .accent-swatch-dot { --c: color(display-p3 0.659 1 0); }
+  :root[data-accent="mint"] { --accent: color(display-p3 0 1 0.612); }
+  .accent-swatch input[value="mint"] ~ .accent-swatch-dot { --c: color(display-p3 0 1 0.612); }
+  :root[data-accent="teal"] { --accent: color(display-p3 0 0.941 0.847); }
+  .accent-swatch input[value="teal"] ~ .accent-swatch-dot { --c: color(display-p3 0 0.941 0.847); }
+  :root[data-accent="sky"] { --accent: color(display-p3 0 0.765 1); }
+  .accent-swatch input[value="sky"] ~ .accent-swatch-dot { --c: color(display-p3 0 0.765 1); }
+  :root[data-accent="blue"] { --accent: color(display-p3 0.184 0.525 1); }
+  .accent-swatch input[value="blue"] ~ .accent-swatch-dot { --c: color(display-p3 0.184 0.525 1); }
+  :root[data-accent="violet"] { --accent: color(display-p3 0.694 0.302 1); }
+  .accent-swatch input[value="violet"] ~ .accent-swatch-dot { --c: color(display-p3 0.694 0.302 1); }
+  :root[data-accent="pink"] { --accent: color(display-p3 1 0 0.6); }
+  .accent-swatch input[value="pink"] ~ .accent-swatch-dot { --c: color(display-p3 1 0 0.6); }
+  :root[data-accent="red"] { --accent: color(display-p3 1 0 0); }
+  .accent-swatch input[value="red"] ~ .accent-swatch-dot { --c: color(display-p3 1 0 0); }
+  :root[data-accent="orange"] { --accent: color(display-p3 1 0.478 0); }
+  .accent-swatch input[value="orange"] ~ .accent-swatch-dot { --c: color(display-p3 1 0.478 0); }
+  :root[data-accent="yellow"] { --accent: color(display-p3 1 0.882 0); }
+  .accent-swatch input[value="yellow"] ~ .accent-swatch-dot { --c: color(display-p3 1 0.882 0); }
+}
 .power { position: relative; }
 .btn-power { min-height: 2.75rem; padding: 0 var(--s4); }
 
