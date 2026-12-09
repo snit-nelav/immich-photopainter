@@ -209,7 +209,7 @@ const I18N = {
     "calendar.preset_day_desc": "From 8:00 to 22:00, every day",
     "calendar.preset_custom": "My own hours",
     "calendar.preset_custom_desc": "Choose hour by hour",
-    "calendar.help": "Tap a square to switch that hour on or off. Tap a day or an hour to switch the whole row or column.",
+    "calendar.help": "Tap a square to switch that hour on or off, or drag across the grid to switch a whole block at once (on a phone: press and hold, then drag). Tap a day or an hour to switch the whole row or column.",
     "calendar.all_on": "Switch all on",
     "calendar.all_off": "Switch all off",
     "calendar.legend_on": "Photo changes",
@@ -518,7 +518,7 @@ const I18N = {
     "calendar.preset_day_desc": "De 8 h à 22 h, tous les jours",
     "calendar.preset_custom": "Mes propres horaires",
     "calendar.preset_custom_desc": "Heure par heure",
-    "calendar.help": "Touchez une case pour activer ou désactiver cette heure. Touchez un jour ou une heure pour toute la ligne ou la colonne.",
+    "calendar.help": "Touchez une case pour activer ou désactiver cette heure, ou glissez sur la grille pour changer tout un bloc d'un coup (sur téléphone : appui long, puis glissez). Touchez un jour ou une heure pour toute la ligne ou la colonne.",
     "calendar.all_on": "Tout activer",
     "calendar.all_off": "Tout désactiver",
     "calendar.legend_on": "La photo change",
@@ -1149,6 +1149,7 @@ function renderCalendar() {
       cell.setAttribute("aria-pressed", String(!!activeHours[d][h]));
       if (activeHours[d][h]) cell.classList.add("active");
       cell.onclick = () => {
+        if (calDrag.swallowClick) { calDrag.swallowClick = false; return; }
         activeHours[d][h] = !activeHours[d][h];
         cell.classList.toggle("active", activeHours[d][h]);
         cell.setAttribute("aria-pressed", String(activeHours[d][h]));
@@ -1161,6 +1162,95 @@ function renderCalendar() {
     const el = root.querySelector(`[data-key="${focused}"]`);
     if (el) el.focus();
   }
+}
+
+// ----- Drag to paint a rectangle of hours -----
+// The first square decides the action (UX convention of When2meet / Google
+// Calendar availability): starting on an "off" square switches the whole
+// rectangle on, starting on an "on" square switches it off. Squares already
+// in the target state stay as they are (no checkerboard). The rectangle is
+// previewed live and applied on release; Esc cancels. Mouse/pen: drag right
+// away. Touch: long-press (~350 ms) then drag, so a plain swipe still scrolls
+// the grid sideways.
+const calDrag = { active: false, armed: false, start: null, cur: null, mode: true, timer: null, x: 0, y: 0, swallowClick: false };
+
+function calCellAt(x, y) {
+  const el = document.elementFromPoint(x, y);
+  return el && el.classList && el.classList.contains("cal-cell") && $("#calendar").contains(el) ? el : null;
+}
+function calRect() {
+  const a = calDrag.start, b = calDrag.cur || calDrag.start;
+  return { d0: Math.min(a.d, b.d), d1: Math.max(a.d, b.d), h0: Math.min(a.h, b.h), h1: Math.max(a.h, b.h) };
+}
+function calPreview() {
+  const r = calDrag.active ? calRect() : null;
+  $$("#calendar .cal-cell").forEach(c => {
+    const d = +c.dataset.d, h = +c.dataset.h;
+    const inside = r && d >= r.d0 && d <= r.d1 && h >= r.h0 && h <= r.h1;
+    c.classList.toggle("drag-on", !!inside && calDrag.mode);
+    c.classList.toggle("drag-off", !!inside && !calDrag.mode);
+  });
+}
+function calBegin() {
+  calDrag.active = true;
+  $("#calendar").classList.add("is-dragging");
+  calPreview();
+}
+function calEnd(apply) {
+  clearTimeout(calDrag.timer);
+  const wasActive = calDrag.active;
+  if (wasActive && apply) {
+    const r = calRect();
+    for (let d = r.d0; d <= r.d1; d++) for (let h = r.h0; h <= r.h1; h++) activeHours[d][h] = calDrag.mode;
+  }
+  calDrag.active = false; calDrag.armed = false; calDrag.start = calDrag.cur = null;
+  $("#calendar").classList.remove("is-dragging");
+  if (wasActive) {
+    // The pointerup is followed by a click on the start square: ignore it.
+    calDrag.swallowClick = true;
+    setTimeout(() => { calDrag.swallowClick = false; }, 400);
+    renderCalendar();
+    syncPresetUI(false);
+    updateDirty();
+  }
+}
+function setupCalendarDrag() {
+  const root = $("#calendar");
+  root.addEventListener("pointerdown", (e) => {
+    const cell = e.target.closest(".cal-cell");
+    if (!cell || e.button > 0) return;
+    const d = +cell.dataset.d, h = +cell.dataset.h;
+    Object.assign(calDrag, { armed: true, active: false, start: { d, h }, cur: { d, h },
+                             mode: !activeHours[d][h], x: e.clientX, y: e.clientY });
+    if (e.pointerType === "touch") {
+      calDrag.timer = setTimeout(() => { if (calDrag.armed) { calBegin(); if (navigator.vibrate) navigator.vibrate(10); } }, 350);
+    } else {
+      e.preventDefault();   // no text selection / focus jump while dragging
+    }
+  });
+  window.addEventListener("pointermove", (e) => {
+    if (!calDrag.armed) return;
+    if (!calDrag.active) {
+      const moved = Math.hypot(e.clientX - calDrag.x, e.clientY - calDrag.y) > 6;
+      if (!moved) return;
+      if (e.pointerType === "touch") { calEnd(false); return; }   // a swipe: let the grid scroll
+      calBegin();
+    }
+    const cell = calCellAt(e.clientX, e.clientY);
+    if (cell) {
+      const d = +cell.dataset.d, h = +cell.dataset.h;
+      if (!calDrag.cur || calDrag.cur.d !== d || calDrag.cur.h !== h) { calDrag.cur = { d, h }; calPreview(); }
+    }
+  });
+  window.addEventListener("pointerup", () => { if (calDrag.armed) calEnd(true); });
+  window.addEventListener("pointercancel", () => { if (calDrag.armed) calEnd(false); });
+  // Once a touch drag has started, stop the page / grid from scrolling.
+  root.addEventListener("touchmove", (e) => { if (calDrag.active) e.preventDefault(); }, { passive: false });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && calDrag.armed) { calEnd(false); calPreview(); }
+  });
+  // Touch long-press would otherwise open the context menu / text callout.
+  root.addEventListener("contextmenu", (e) => { if (e.target.closest(".cal-cell")) e.preventDefault(); });
 }
 
 const isDaytime = (row) => row.every((on, h) => on === (h >= 8 && h < 22));
@@ -2243,6 +2333,7 @@ $$('input[name="source-active"]').forEach(r => {
 // Boot
 // ======================================================================
 bindDirtyInputs();
+setupCalendarDrag();
 setupLocalTab();
 applyI18n();
 route(false);

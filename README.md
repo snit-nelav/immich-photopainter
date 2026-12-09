@@ -23,7 +23,7 @@ Everything — album, refresh frequency, orientation, display mode, language —
 - 🔄 **Rotation 0° / 90° / 180° / 270°** — hang the frame portrait, landscape, upside-down… the canvas adapts.
 - 🎨 **Per-orientation display modes** — **fill** (crop to frame), **square** (1:1 centered), or **original** (full photo with bands). Bands color: white or black.
 - 🎚️ **Colours and sharpness** sliders (brightness / saturation / sharpness) with a **Save and try on the frame** button to iterate on the panel without leaving the UI.
-- 🗓️ **Weekly activity calendar (7×24)** — click any hour-cell to toggle it on/off, click a day label to flip the whole row, click an hour label to flip the whole column. Silent slots cost nothing on e-paper.
+- 🗓️ **Weekly activity calendar (7×24)** — click any hour-cell to toggle it on/off, drag to switch a whole rectangle at once, click a day label to flip the whole row, click an hour label to flip the whole column. Silent slots cost nothing on e-paper.
 - 💾 **Automatic Immich cache, nothing to set** — the frame keeps a light copy of every album photo (orientation applied, HEIC converted, short side 800 px, no crop or colour change — ~200 KB instead of several MB), so it keeps cycling when Immich is offline. Copies only make room when the SD card gets full (2 GB always kept free), and photos sent to the frame always win over them. The Local source needs no cache (its photos already live on the Pi).
 - 📏 **Space on the card** at a glance (bottom of the menu): one bar showing system, your photos, Immich copies and free space.
 - 🚨 **At-a-glance error badge** in the bottom-left corner of the photo: a wifi-off pictogram when the radio link is down, an alert-triangle for any other problem (Immich unreachable, crashes, …). Vanishes automatically once a cycle succeeds again.
@@ -113,7 +113,7 @@ The sections:
 
 3. 🖼️ **Frame & display** — *How is the frame hung on the wall?* (4 drawn pictograms: upright, sideways, and both upside-down) and *How should photos fill the frame?* (3 pictograms: fill the frame, square, whole photo). **More options**: the mode for photos in the other orientation, the bands colour, and *Colours and sharpness* (brightness / saturation / sharpness sliders with **Save and try on the frame**).
 
-4. 🕑 **Schedule** — how often the photo changes (`5 / 10 / 15 / 20 / 30 / 45 / 60 min`) and three quick choices: *Day and night*, *Daytime 8:00–22:00*, or *My own hours*, which reveals the 7×24 grid (tap a cell, a day or an hour to toggle it).
+4. 🕑 **Schedule** — how often the photo changes (`5 / 10 / 15 / 20 / 30 / 45 / 60 min`) and three quick choices: *Day and night*, *Daytime 8:00–22:00*, or *My own hours*, which reveals the 7×24 grid (tap a cell, a day or an hour to toggle it, or drag across the grid to switch a whole block — the first square decides whether the block turns on or off; on a phone, press and hold, then drag).
 
 5. 🔄 **Software** — the installed version and whether an update is available (the page checks GitHub by itself every time you open it), **Check for updates** and **Install the new version**, and the *Update automatically every night at 2:00* switch (off = the frame only checks and tells you). **More options**: *Go back to an earlier version* — restores an archived release and keeps the frame on it (no automatic update) until you click **Return to the latest version**.
 
