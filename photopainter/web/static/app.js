@@ -1856,8 +1856,9 @@ function startErrorText(res) {
   return t("updates.start_failed", { err: b.details || b.error || ("HTTP " + res.status) });
 }
 
-// Opening the page checks GitHub by itself (at most every 10 min), so a new
-// version shows up without anyone having to click "Check for updates".
+// Opening the page checks GitHub by itself (a check takes ~1 s; the 1-minute
+// guard only avoids double checks on quick reloads), so a new version shows
+// up without anyone having to click "Check for updates".
 let autoChecked = false;
 async function autoCheckUpdates() {
   if (autoChecked) return;
@@ -1866,7 +1867,7 @@ async function autoCheckUpdates() {
   try { u = await getUpdate(); } catch (e) { return; }
   if (u.updater_installed === false || u.state === "checking" || u.state === "updating") return;
   const age = u.checked_at ? Date.now() - new Date(u.checked_at).getTime() : Infinity;
-  if (age > 10 * 60 * 1000) checkUpdates(true);
+  if (age > 60 * 1000) checkUpdates(true);
 }
 
 async function checkUpdates(silent) {

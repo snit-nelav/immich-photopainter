@@ -113,7 +113,7 @@ The sections:
 
 4. 🕑 **Schedule** — how often the photo changes (`5 / 10 / 15 / 20 / 30 / 45 / 60 min`) and three quick choices: *Day and night*, *Daytime 8:00–22:00*, or *My own hours*, which reveals the 7×24 grid (tap a cell, a day or an hour to toggle it).
 
-5. 🔄 **Software** — the installed version and whether an update is available (the page checks GitHub by itself when you open it, at most every 10 minutes), **Check for updates** and **Install the new version**, and the *Update automatically every night at 2:00* switch (off = the frame only checks and tells you). **More options**: *Go back to an earlier version* — restores an archived release and keeps the frame on it (no automatic update) until you click **Return to the latest version**.
+5. 🔄 **Software** — the installed version and whether an update is available (the page checks GitHub by itself every time you open it), **Check for updates** and **Install the new version**, and the *Update automatically every night at 2:00* switch (off = the frame only checks and tells you). **More options**: *Go back to an earlier version* — restores an archived release and keeps the frame on it (no automatic update) until you click **Return to the latest version**.
 
 6. 📜 **History** — the activity log (newest first, *Show older entries*, *Clear*), for troubleshooting.
 
