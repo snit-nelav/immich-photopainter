@@ -27,21 +27,22 @@ from PIL import Image, ImageOps
 from photopainter.config import load_config, dump_config, Config, ALLOWED_INTERVALS, ALLOWED_ROTATIONS
 from photopainter.cache import AssetCache, gb_to_bytes
 from photopainter import events_log
+from photopainter import rotation
 from photopainter.scheduler import read_last_status
+from photopainter.image_processor import open_image
 
 # Local-upload tab settings. Files larger than this are rejected; images bigger
 # than MAX_DIM on either side are downscaled (the e-paper panel is 800×480,
 # 4× gives plenty of headroom for the enhancement pipeline).
 LOCAL_MAX_UPLOAD_BYTES = 50 * 1024 * 1024
 LOCAL_MAX_DIM = 3200
-LOCAL_ALLOWED_EXTS = {".jpg", ".jpeg", ".png", ".webp"}
+LOCAL_ALLOWED_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif"}
 LOCAL_SAFE_NAME_RE = re.compile(r"[^A-Za-z0-9._-]+")
 
 logger = logging.getLogger(__name__)
 
 CONFIG_PATH = Path("/etc/photopainter/config.yaml")
 LAST_STATUS_PATH = Path("/var/lib/photopainter/last_status.json")
-HISTORY_PATH = Path("/var/lib/photopainter/history.json")
 # Preview file lives on the persistent volume so it survives a reboot
 # (was previously /tmp which is tmpfs and wiped on Trixie).
 PREVIEW_PATH = Path("/var/lib/photopainter/preview.png")
@@ -157,8 +158,9 @@ def _save_upload(raw: bytes, original_name: str, directory: Path) -> tuple[str |
     if (directory / safe).exists():
         return None, "already_exists"
     try:
-        Image.open(io.BytesIO(raw)).verify()
-        img = Image.open(io.BytesIO(raw))
+        # open_image() also converts HEIC (iPhone) photos via heif-dec.
+        img = open_image(raw)
+        img.load()
         img = ImageOps.exif_transpose(img)
     except Exception as exc:
         return None, f"invalid_image: {exc.__class__.__name__}"
@@ -229,9 +231,15 @@ def create_app() -> Flask:
         dump_config(new_cfg, CONFIG_PATH)
         logger.info("config updated via UI")
 
-        # last_seen is sliced per (source, album_id) inside last_seen.json,
-        # so a source switch or an album change just routes to a different
-        # slot — nothing to wipe here.
+        # Switching source (Local <-> Immich) or Immich album restarts the
+        # photo rotation from scratch: every photo of the new context becomes
+        # eligible again before any repeat.
+        old_src = old_snapshot.get("sources", {})
+        if (old_src.get("active") != new_cfg.sources.active
+                or old_src.get("immich", {}).get("album_id") != new_cfg.sources.immich.album_id):
+            rotation.reset()
+            events_log.log_event("INFO", "rotation_reset", reason="source_or_album_changed",
+                                 source=new_cfg.sources.active)
 
         category = _categorize_change(old_snapshot, merged)
         # Caller may force a redraw even when nothing changed (used by the
@@ -427,14 +435,25 @@ def create_app() -> Flask:
             abort(404)
         return send_file(PREVIEW_PATH, mimetype="image/png")
 
-    @app.get("/api/history")
-    def get_history():
-        if not HISTORY_PATH.exists():
-            return jsonify({"entries": []})
-        try:
-            return jsonify(json.loads(HISTORY_PATH.read_text(encoding="utf-8")))
-        except (json.JSONDecodeError, OSError):
-            return jsonify({"entries": [], "warning": "corrupted"})
+    @app.get("/api/rotation")
+    def get_rotation():
+        """Round progress for the Local slot and the configured Immich album."""
+        cfg = load_config(CONFIG_PATH)
+        return jsonify({
+            "local": rotation.status(rotation.slot_key("local")),
+            "immich": rotation.status(rotation.slot_key("immich", cfg.sources.immich.album_id)),
+        })
+
+    @app.post("/api/rotation/reset")
+    def reset_rotation():
+        """Restart the rotation (round 1, nothing shown) for one source tab."""
+        source = (request.get_json(silent=True) or {}).get("source")
+        if source not in ("local", "immich"):
+            return jsonify({"error": "source must be 'local' or 'immich'"}), 400
+        cfg = load_config(CONFIG_PATH)
+        rotation.reset(rotation.slot_key(source, cfg.sources.immich.album_id))
+        events_log.log_event("INFO", "rotation_reset", reason="manual", source=source)
+        return jsonify({"status": "ok"})
 
     @app.get("/api/logs")
     def get_logs():

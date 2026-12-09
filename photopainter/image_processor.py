@@ -13,13 +13,54 @@ from __future__ import annotations
 
 import io
 import logging
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
 from typing import Literal
 
-from PIL import Image, ImageDraw, ImageEnhance, ImageOps
+from PIL import Image, ImageDraw, ImageEnhance, ImageOps, UnidentifiedImageError
 
 logger = logging.getLogger(__name__)
 
 DisplayMode = Literal["fill", "square", "original"]
+
+# ISO-BMFF brands of HEIF still images (iPhone photos are "heic").
+HEIF_BRANDS = {b"heic", b"heix", b"heim", b"heis", b"mif1", b"msf1"}
+HEIF_DECODE_TIMEOUT_S = 120
+
+
+def _is_heif(raw: bytes) -> bool:
+    return len(raw) >= 12 and raw[4:8] == b"ftyp" and raw[8:12] in HEIF_BRANDS
+
+
+def _heif_to_jpeg(raw: bytes) -> bytes:
+    """Convert HEIF/HEIC bytes to JPEG with libheif's `heif-dec`
+    (apt: libheif-examples + libheif-plugin-libde265). Pillow cannot read
+    HEIC on its own and no Pillow plugin is packaged in Debian. heif-dec
+    applies the HEIF rotation/mirror and writes EXIF orientation = 1, so
+    the later exif_transpose() is a no-op (no double rotation)."""
+    tool = shutil.which("heif-dec") or shutil.which("heif-convert")
+    if tool is None:
+        raise RuntimeError("HEIC photo but heif-dec is missing (apt install libheif-examples)")
+    with tempfile.TemporaryDirectory(prefix="photopainter-heif-") as tmp:
+        src, dst = Path(tmp) / "in.heic", Path(tmp) / "out.jpg"
+        src.write_bytes(raw)
+        subprocess.run([tool, "--quality", "95", str(src), str(dst)],
+                       check=True, capture_output=True, timeout=HEIF_DECODE_TIMEOUT_S)
+        return dst.read_bytes()
+
+
+def open_image(raw: bytes) -> Image.Image:
+    """Open any photo the pipeline accepts: everything Pillow reads natively,
+    plus HEIF/HEIC through an external conversion."""
+    try:
+        return Image.open(io.BytesIO(raw))
+    except UnidentifiedImageError:
+        if not _is_heif(raw):
+            raise
+    logger.info("HEIC photo, converting with heif-dec")
+    return Image.open(io.BytesIO(_heif_to_jpeg(raw)))
 
 # Spectra 6 palette — these are the only colors the panel can render.
 PALETTE_E6: list[tuple[int, int, int]] = [
@@ -203,7 +244,7 @@ def process(
     error_badge_kind: str = "wifi",
 ) -> Image.Image:
     """Return an RGB PIL image (canvas-shaped) dithered against the E6 palette."""
-    img = Image.open(io.BytesIO(raw_bytes))
+    img = open_image(raw_bytes)
     img = ImageOps.exif_transpose(img).convert("RGB")
     src_w, src_h = img.size
     compatible = _is_compatible(src_w, src_h, canvas_width, canvas_height)

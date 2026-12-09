@@ -57,7 +57,7 @@
 
       <div class="tab-panel" data-panel="local">
         <p class="local-instruction" data-i18n="local.drop_hint">Drop photos here or click to browse</p>
-        <p class="muted small local-formats" data-i18n="local.formats">JPG · PNG · WEBP — max 50 MB each, auto-resized to fit the frame</p>
+        <p class="muted small local-formats" data-i18n="local.formats">JPG · PNG · WEBP · HEIC — max 50 MB each, auto-resized to fit the frame</p>
         <div class="local-actions">
           <button id="btn-local-select-all" type="button" data-i18n="local.select_all">☐ Select all</button>
           <button id="btn-local-delete" type="button" class="danger" disabled data-i18n="local.delete">🗑 Delete</button>
@@ -68,8 +68,15 @@
           </div>
         </div>
         <div id="drop-zone" class="drop-zone">
-          <input type="file" id="local-file-input" multiple accept="image/jpeg,image/png,image/webp" hidden>
+          <input type="file" id="local-file-input" multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" hidden>
           <div id="local-grid" class="local-grid"></div>
+        </div>
+        <div class="system-block rotation-block">
+          <h3 class="system-sub" data-i18n="rotation.title">Photo rotation</h3>
+          <p class="muted small" data-i18n="rotation.intro">Every photo is shown once, in random order, before any photo comes back. Changing source or album restarts the rotation.</p>
+          <p class="muted small" data-rotation-info="local">—</p>
+          <button type="button" data-rotation-reset="local" data-i18n="rotation.reset">↺ Restart rotation</button>
+          <span class="muted small" data-rotation-feedback="local"></span>
         </div>
       </div>
 
@@ -103,6 +110,14 @@
           <button id="btn-reload-albums" type="button" class="link" data-i18n="source.reload_albums">↻ reload list</button>
         </label>
         <p id="albums-feedback" class="muted small"></p>
+
+        <div class="system-block rotation-block">
+          <h3 class="system-sub" data-i18n="rotation.title">Photo rotation</h3>
+          <p class="muted small" data-i18n="rotation.intro">Every photo is shown once, in random order, before any photo comes back. Changing source or album restarts the rotation.</p>
+          <p class="muted small" data-rotation-info="immich">—</p>
+          <button type="button" data-rotation-reset="immich" data-i18n="rotation.reset">↺ Restart rotation</button>
+          <span class="muted small" data-rotation-feedback="immich"></span>
+        </div>
 
         <div class="system-block">
           <h3 class="system-sub" data-i18n="cache.title">Local cache</h3>

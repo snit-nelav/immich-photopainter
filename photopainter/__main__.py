@@ -2,7 +2,7 @@
 
 Flags:
   --dry-run             write a preview to /tmp instead of pushing the panel
-  --force-asset <UUID>  pick this specific asset (skips random + history)
+  --force-asset <UUID>  pick this specific asset (skips the random rotation)
   --clear               send a clear screen and exit
   --ignore-schedule     bypass the active-hours and interval check
   --purge-cache         purge LRU cache to its max_size_gb and exit
@@ -23,8 +23,7 @@ from pathlib import Path
 from photopainter.config import load_config, Config
 from photopainter import events_log
 from photopainter.events_log import log_event
-from photopainter.history import History
-from photopainter.last_seen import LastSeen, slot_key
+from photopainter.rotation import Rotation, slot_key
 from photopainter.scheduler import should_refresh_now, write_last_status
 from photopainter import image_processor
 from photopainter.display import Display, WaveshareDisplay, MockDisplay
@@ -173,11 +172,7 @@ def _try_process(
 
 def cycle(cfg: Config, display: Display, force_asset: str | None = None) -> int:
     log = logging.getLogger("photopainter.cycle")
-    history = History(cfg.history.path, cfg.history.max_size)
-    last_seen = LastSeen(
-        cfg.history.path.parent / "last_seen.json",
-        slot_key(cfg.sources.active, cfg.sources.immich.album_id),
-    )
+    rotation = Rotation(slot_key(cfg.sources.active, cfg.sources.immich.album_id))
     timings: dict[str, float] = {}
 
     t = time.perf_counter()
@@ -194,6 +189,8 @@ def cycle(cfg: Config, display: Display, force_asset: str | None = None) -> int:
         log_event("ERROR", "no_assets")
         write_last_status(LAST_STATUS_PATH, "", timings, "no_assets")
         return 2
+    if not source.fallback_used:
+        rotation.set_total(len(images))
 
     canvas_w, canvas_h = _canvas_size(cfg)
 
@@ -208,7 +205,7 @@ def cycle(cfg: Config, display: Display, force_asset: str | None = None) -> int:
             # to re-render the same asset that was last shown. After a source
             # switch (e.g. Immich → Local), the last asset id is no longer in
             # the current pool; fall back to a fresh pick instead of failing.
-            log.warning("forced asset %s not in current source, falling back to weighted pick", force_asset)
+            log.warning("forced asset %s not in current source, falling back to a rotation pick", force_asset)
             force_asset = None
         else:
             chosen = cands[0]
@@ -224,20 +221,15 @@ def cycle(cfg: Config, display: Display, force_asset: str | None = None) -> int:
     if not force_asset and rendered is None:
         # Try up to MAX_PROCESS_RETRIES different assets if download/decode fails.
         for attempt in range(1, MAX_PROCESS_RETRIES + 1):
-            if len(images) > cfg.history.max_size:
-                pool = [a for a in images if not history.contains(a.id) and a.id not in attempted_ids]
-                if not pool:
-                    pool = [a for a in images if a.id not in attempted_ids]
-            else:
-                pool = [a for a in images if a.id not in attempted_ids]
+            pool = [a for a in images if a.id not in attempted_ids]
             if not pool:
                 log.warning("no more candidate assets to try (after %d attempts)", attempt - 1)
                 break
-            # Weighted pick: never-seen assets first (uniform), otherwise
-            # weight = days_since_last_seen + 1 (recent → small weight,
-            # forgotten → big weight). Falls back to uniform random the
-            # very first time the frame runs, since no asset is recorded yet.
-            chosen_id = last_seen.pick([a.id for a in pool])
+            # Round-based rotation: uniform pick among the photos not shown
+            # yet this round; a new round starts once every photo is done.
+            # In degraded mode the pool is only the cache, so never close the
+            # round on that subset.
+            chosen_id = rotation.pick([a.id for a in pool], allow_new_round=not source.fallback_used)
             candidate = next(a for a in pool if a.id == chosen_id)
             attempted_ids.add(candidate.id)
             log.info("attempt %d/%d: %s (%s)", attempt, MAX_PROCESS_RETRIES, candidate.id, candidate.filename or "n/a")
@@ -249,6 +241,10 @@ def cycle(cfg: Config, display: Display, force_asset: str | None = None) -> int:
                 timings.setdefault("download", 0.0)
                 timings["process"] = time.perf_counter() - t_attempt
                 break
+            # Unreadable (e.g. HEIC) or failed download: done for this round,
+            # so it stops eating one retry on every single cycle.
+            rotation.mark_skipped(candidate.id)
+            log_event("WARNING", "asset_skipped", asset_id=candidate.id[:8], filename=candidate.filename or None)
         # Fallback: if all retries failed, draw from local cache directly.
         if rendered is None:
             log.warning("all %d attempts failed, falling back to local cache for the next picture", MAX_PROCESS_RETRIES)
@@ -258,7 +254,7 @@ def cycle(cfg: Config, display: Display, force_asset: str | None = None) -> int:
                 log.error("no usable asset in cache either, giving up this cycle")
                 write_last_status(LAST_STATUS_PATH, "", timings, "image_failed_after_retries")
                 return 0
-            cache_id = last_seen.pick(cache_pool)
+            cache_id = rotation.pick(cache_pool, allow_new_round=False)
             chosen = Asset(id=cache_id, type="IMAGE", filename="from_cache_fallback")
             t = time.perf_counter()
             try:
@@ -307,8 +303,7 @@ def cycle(cfg: Config, display: Display, force_asset: str | None = None) -> int:
         except OSError as exc:
             log.warning("preview save failed: %s", exc)
 
-    history.add(chosen.id)
-    last_seen.record(chosen.id)
+    rotation.mark_shown(chosen.id)
     status = "success_fallback" if source.fallback_used else "success"
     write_last_status(
         LAST_STATUS_PATH, chosen.id, timings, status,

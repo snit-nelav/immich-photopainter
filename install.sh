@@ -5,7 +5,8 @@
 #   cd immich-photopainter
 #   sudo ./install.sh
 #
-# Idempotent: safe to re-run.
+# Idempotent: safe to re-run. Also re-run every night by update.sh when
+# GitHub `main` has new commits (auto-update, see step 12).
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -38,7 +39,10 @@ apt-get install -y \
     python3-pil python3-numpy python3-pydantic python3-spidev \
     python3-gpiozero python3-yaml python3-requests python3-rpi-lgpio \
     python3-flask gunicorn python3-cairosvg \
-    git logrotate cron
+    git logrotate cron curl
+# HEIC (iPhone) photos: Pillow can't read them, image_processor converts them
+# with libheif's heif-dec. Decoder only — skip the recommended encoders.
+apt-get install -y --no-install-recommends libheif-examples libheif-plugin-libde265
 
 # --- 3. Waveshare e-Paper lib + PWR_PIN patch ---
 EPAPER_DIR=/opt/e-Paper
@@ -64,15 +68,19 @@ echo "$EPAPER_DIR/RaspberryPi_JetsonNano/python/lib" > "$PTH_DIR/waveshare-epd.p
 
 # --- 4. Code -> /opt/photopainter ---
 mkdir -p /opt/photopainter
+# Fresh copy of the package so modules deleted upstream don't linger.
+rm -rf /opt/photopainter/photopainter
 cp -r "$REPO_DIR/photopainter" /opt/photopainter/
-cp "$REPO_DIR/refresh.sh" /opt/photopainter/
+# `install` writes a new inode: safe even for update.sh, which is running
+# while it gets replaced during an auto-update.
+install -m 0755 "$REPO_DIR/refresh.sh" /opt/photopainter/refresh.sh
+install -m 0755 "$REPO_DIR/update.sh" /opt/photopainter/update.sh
 cp "$REPO_DIR/config.yaml.example" /opt/photopainter/
-chmod +x /opt/photopainter/refresh.sh
 chown -R "$USER_NAME:$USER_NAME" /opt/photopainter
 
 # --- 5. System directories ---
-# /var/lib/photopainter holds the refresh lock, the preview PNG, the history,
-# the last-status file and the per-asset last_seen map. /var/lib/photopainter/local
+# /var/lib/photopainter holds the refresh lock, the preview PNG, the
+# last-status file and the photo rotation state. /var/lib/photopainter/local
 # holds photos uploaded via the Local source tab. All persistent storage so a
 # reboot or a /tmp wipe doesn't lose them.
 mkdir -p /etc/photopainter /var/lib/photopainter /var/lib/photopainter/local \
@@ -133,8 +141,27 @@ visudo -c -f /etc/sudoers.d/010-photopainter-shutdown >/dev/null
 
 # --- 11. gunicorn binds on port 80 via AmbientCapabilities (in the unit) ---
 
-# --- 12. Start ---
-systemctl start photopainter-web.service
+# --- 12. Auto-update: shallow clone of GitHub main + nightly run at 02:00 ---
+# update.sh fetches main into this clone; when there are new commits it
+# re-runs this script from there, health-checks, and rolls back on failure.
+REPO_URL=https://github.com/snit-nelav/immich-photopainter.git
+SRC_DIR=/opt/photopainter-src
+if [[ ! -d "$SRC_DIR/.git" ]]; then
+    rm -rf "$SRC_DIR" "$SRC_DIR.partial"
+    if git clone --depth 1 --branch main "$REPO_URL" "$SRC_DIR.partial"; then
+        mv "$SRC_DIR.partial" "$SRC_DIR"
+    else
+        echo "WARNING: could not clone $REPO_URL — auto-update stays off until install.sh is re-run online."
+    fi
+fi
+cat > /etc/cron.d/photopainter-update <<EOF
+# photopainter: nightly auto-update from GitHub main (see /opt/photopainter/update.sh)
+0 2 * * * root /opt/photopainter/update.sh >> /var/log/photopainter/update.log 2>&1
+EOF
+chmod 0644 /etc/cron.d/photopainter-update
+
+# --- 13. (Re)start: restart, not start, so a re-run loads the new code ---
+systemctl restart photopainter-web.service
 sleep 2
 
 HOST="$(hostname)"

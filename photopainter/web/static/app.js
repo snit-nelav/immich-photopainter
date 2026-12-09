@@ -93,9 +93,17 @@ const I18N = {
     "cache.clear": "🗑 Clear cache",
     "cache.clear_confirm": "Delete every cached photo? Next cycle will re-download from Immich.",
     "cache.cleared": "cache cleared ({n} files, {mb} MB)",
+    "rotation.title": "Photo rotation",
+    "rotation.intro": "Every photo is shown once, in random order, before any photo comes back. Changing source or album restarts the rotation.",
+    "rotation.progress": "Round {round}: {shown} / {total} photos shown",
+    "rotation.progress_nototal": "Round {round}: {shown} photos shown",
+    "rotation.skipped": " · {n} unreadable, skipped (e.g. HEIC)",
+    "rotation.reset": "↺ Restart rotation",
+    "rotation.reset_confirm": "Restart the rotation? Every photo becomes eligible again.",
+    "rotation.reset_done": "rotation restarted",
     "source.local.tab": "Local",
     "local.drop_hint": "Drop photos here or click to browse",
-    "local.formats": "JPG · PNG · WEBP — max 50 MB each, auto-resized to fit the frame",
+    "local.formats": "JPG · PNG · WEBP · HEIC — max 50 MB each, auto-resized to fit the frame",
     "local.select_all": "☐ Select all",
     "local.deselect_all": "☒ Deselect all",
     "local.delete": "🗑 Delete",
@@ -218,9 +226,17 @@ const I18N = {
     "cache.clear": "🗑 Vider le cache",
     "cache.clear_confirm": "Supprimer toutes les photos en cache ? Le prochain cycle re-téléchargera depuis Immich.",
     "cache.cleared": "cache vidé ({n} fichiers, {mb} Mo)",
+    "rotation.title": "Roulement des photos",
+    "rotation.intro": "Chaque photo passe une fois, dans un ordre aléatoire, avant qu'une photo ne revienne. Changer de source ou d'album relance le roulement.",
+    "rotation.progress": "Tour {round} : {shown} / {total} photos affichées",
+    "rotation.progress_nototal": "Tour {round} : {shown} photos affichées",
+    "rotation.skipped": " · {n} illisible(s), ignorée(s) (ex. HEIC)",
+    "rotation.reset": "↺ Relancer le roulement",
+    "rotation.reset_confirm": "Relancer le roulement ? Toutes les photos redeviennent éligibles.",
+    "rotation.reset_done": "roulement relancé",
     "source.local.tab": "Local",
     "local.drop_hint": "Glisse des photos ici ou clique pour parcourir",
-    "local.formats": "JPG · PNG · WEBP — max 50 Mo par photo, auto-redimensionnées pour le cadre",
+    "local.formats": "JPG · PNG · WEBP · HEIC — max 50 Mo par photo, auto-redimensionnées pour le cadre",
     "local.select_all": "☐ Tout sélectionner",
     "local.deselect_all": "☒ Tout désélectionner",
     "local.delete": "🗑 Supprimer",
@@ -492,6 +508,22 @@ async function loadCacheInfo() {
   } catch (e) { $("#cache-info").textContent = "✗ " + e.message; }
 }
 
+async function loadRotation() {
+  try {
+    const r = await jget("/api/rotation");
+    for (const src of ["local", "immich"]) {
+      const el = document.querySelector(`[data-rotation-info="${src}"]`);
+      const st = r[src];
+      if (!el || !st) continue;
+      let txt = st.total
+        ? t("rotation.progress", { round: st.round, shown: st.shown, total: st.total })
+        : t("rotation.progress_nototal", { round: st.round, shown: st.shown });
+      if (st.skipped) txt += t("rotation.skipped", { n: st.skipped });
+      el.textContent = txt;
+    }
+  } catch (e) { /* non-blocking */ }
+}
+
 async function loadAll() {
   const cfg = await jget("/api/config");
   const meta = cfg._meta || {};
@@ -544,6 +576,7 @@ async function loadAll() {
 
   renderStatus(await jget("/api/status"));
   loadCacheInfo();
+  loadRotation();
   await loadAlbums();
   await loadLocalFiles();
   showPreview();
@@ -888,6 +921,20 @@ $("#btn-cache-clear").onclick = async () => {
 
 $("#btn-reload-albums").onclick = () => loadAlbums();
 
+$$("[data-rotation-reset]").forEach(btn => {
+  btn.onclick = async () => {
+    if (!confirm(t("rotation.reset_confirm"))) return;
+    const src = btn.dataset.rotationReset;
+    const fb = document.querySelector(`[data-rotation-feedback="${src}"]`);
+    try {
+      await jpost("/api/rotation/reset", { source: src });
+      fb.textContent = t("rotation.reset_done");
+      loadRotation();
+      setTimeout(() => { fb.textContent = ""; }, 4000);
+    } catch (e) { fb.textContent = "✗ " + e.message; }
+  };
+});
+
 $("#btn-cal-all").onclick = () => setAllCalendar(true);
 $("#btn-cal-none").onclick = () => setAllCalendar(false);
 
@@ -945,4 +992,4 @@ bindDirtyInputs();
 setupLocalTab();
 applyI18n();
 loadAll().catch(e => $("#status-body").textContent = t("fb.load_error", { err: e.message }));
-setInterval(() => jget("/api/status").then(renderStatus).catch(() => {}), 30000);
+setInterval(() => { jget("/api/status").then(renderStatus).catch(() => {}); loadRotation(); }, 30000);
