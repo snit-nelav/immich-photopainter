@@ -24,7 +24,7 @@
   --accent-soft: #1a2b06;    /* selected card background (white text 15.1:1) */
 
   /* Status colours — never alone: always icon + words */
-  --ok: var(--accent);       /* positive = the same lime as actions (17.4:1) */
+  --ok: #b8ff3d;             /* positive status — fixed lime (17.4:1), whatever the accent */
   --warn: #ffc24d;           /* 13.1:1 */
   --danger: #ff8a80;         /* 9.2:1 */
   --danger-soft: #3a1512;
@@ -155,6 +155,32 @@ code { font-family: var(--mono); font-size: 0.95em; }
   display: flex; align-items: center; gap: var(--s2);
 }
 .lang-switch select { width: auto; min-height: 2.75rem; }
+
+/* Accent colour picker (top right). Every accent keeps >= 7.7:1 against
+   black, both as text on black and as black text on the accent. */
+:root[data-accent="lime"] { --accent: #b8ff3d; --accent-hover: #d0ff80; --accent-soft: #1d2809; }
+:root[data-accent="mint"] { --accent: #4dffb8; --accent-hover: #8bffd0; --accent-soft: #0c281d; }
+:root[data-accent="teal"] { --accent: #2ee6d0; --accent-hover: #77eee0; --accent-soft: #072421; }
+:root[data-accent="sky"] { --accent: #5cc8ff; --accent-hover: #95dbff; --accent-soft: #0e2028; }
+:root[data-accent="blue"] { --accent: #8aaeff; --accent-hover: #b2caff; --accent-soft: #161b28; }
+:root[data-accent="violet"] { --accent: #c9a3ff; --accent-hover: #dbc3ff; --accent-soft: #201a28; }
+:root[data-accent="pink"] { --accent: #ff7ac8; --accent-hover: #ffa8db; --accent-soft: #281320; }
+:root[data-accent="red"] { --accent: #ff6e6e; --accent-hover: #ffa0a0; --accent-soft: #281111; }
+:root[data-accent="orange"] { --accent: #ff9f43; --accent-hover: #ffc084; --accent-soft: #28190a; }
+:root[data-accent="yellow"] { --accent: #ffe14d; --accent-hover: #ffeb8b; --accent-soft: #28240c; }
+.accent-picker { position: relative; }
+.btn-accent { min-height: 2.75rem; padding: 0 var(--s4); gap: var(--s2); }
+.accent-dot { width: 1.1rem; height: 1.1rem; border-radius: 50%; background: var(--accent); border: 2px solid #fff; flex: none; }
+.accent-menu { right: 0; top: calc(100% + var(--s2)); min-width: 19rem; }
+.swatches { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s1); padding: var(--s1); }
+.swatch { display: flex; align-items: center; gap: var(--s3); min-height: 2.75rem; padding: var(--s2) var(--s3); border: 1px solid transparent; border-radius: var(--radius); cursor: pointer; }
+.swatch:hover { background: #262626; }
+.swatch input { position: absolute; opacity: 0; pointer-events: none; }
+.swatch-dot { width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--c); flex: none; box-shadow: inset 0 0 0 2px rgba(0,0,0,.25); }
+.swatch input:checked ~ .swatch-dot { box-shadow: 0 0 0 2px #000, 0 0 0 4px #fff; }
+.swatch input:checked ~ .swatch-name { font-weight: 700; }
+.swatch input:checked ~ .swatch-name::after { content: " ✓"; }
+.swatch input:focus-visible ~ .swatch-dot { outline: 3px solid #fff; outline-offset: 4px; }
 .power { position: relative; }
 .btn-power { min-height: 2.75rem; padding: 0 var(--s4); }
 
@@ -799,6 +825,8 @@ progress:indeterminate::-moz-progress-bar { background: transparent; }
   .top-actions { top: calc((var(--topbar-h) - 2.75rem) / 2); right: var(--s3); }
   .btn-power { padding: 0 var(--s3); }
   .btn-power span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .btn-accent { padding: 0 var(--s3); }
+  .btn-accent .accent-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .lang-switch select { padding-right: 2rem; }
   .toast { top: calc(var(--topbar-h) + var(--s2)); left: var(--s3); right: var(--s3); max-width: none; }
 

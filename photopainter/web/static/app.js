@@ -233,6 +233,18 @@ const I18N = {
     "updates.checked_at": "Last checked {date}.",
     "updates.never_checked": "Not checked yet",
     "updates.available": "A new version is available: {v}",
+    "accent.label": "Colour",
+    "accent.help": "Colour of the buttons and selections on this page. Click Save to keep it.",
+    "accent.lime": "Lime",
+    "accent.mint": "Mint",
+    "accent.teal": "Teal",
+    "accent.sky": "Sky blue",
+    "accent.blue": "Blue",
+    "accent.violet": "Violet",
+    "accent.pink": "Pink",
+    "accent.red": "Red",
+    "accent.orange": "Orange",
+    "accent.yellow": "Yellow",
     "updates.checking": "Checking for a new version…",
     "updates.updating": "Installing the new version…",
     "updates.check": "Check for updates",
@@ -294,7 +306,7 @@ const I18N = {
     "save.discard_confirm": "Discard your unsaved changes ({list})? The settings go back to what is saved on the frame.",
     "save.discarded": "Changes discarded.",
     "save.leave": "You have unsaved changes.",
-    "save.part.language": "Language",
+    "save.part.language": "Language and colour",
     "fb.saved": "Saved.",
     "fb.saving": "Saving…",
     "fb.working": "Working…",
@@ -522,6 +534,18 @@ const I18N = {
     "updates.checked_at": "Dernière vérification le {date}.",
     "updates.never_checked": "Pas encore vérifié",
     "updates.available": "Une nouvelle version est disponible : {v}",
+    "accent.label": "Couleur",
+    "accent.help": "Couleur des boutons et des sélections de cette page. Cliquez sur Enregistrer pour la garder.",
+    "accent.lime": "Lime",
+    "accent.mint": "Menthe",
+    "accent.teal": "Turquoise",
+    "accent.sky": "Bleu ciel",
+    "accent.blue": "Bleu",
+    "accent.violet": "Violet",
+    "accent.pink": "Rose",
+    "accent.red": "Rouge",
+    "accent.orange": "Orange",
+    "accent.yellow": "Jaune",
     "updates.checking": "Recherche d'une nouvelle version…",
     "updates.updating": "Installation de la nouvelle version…",
     "updates.check": "Rechercher des mises à jour",
@@ -581,7 +605,7 @@ const I18N = {
     "save.discard_confirm": "Annuler vos modifications non enregistrées ({list}) ? Les réglages reviennent à ce qui est enregistré sur le cadre.",
     "save.discarded": "Modifications annulées.",
     "save.leave": "Vous avez des modifications non enregistrées.",
-    "save.part.language": "Langue",
+    "save.part.language": "Langue et couleur",
     "fb.saved": "Enregistré.",
     "fb.saving": "Enregistrement…",
     "fb.working": "En cours…",
@@ -991,7 +1015,7 @@ function collectPatch() {
       active_hours: activeHours.map(row => row.slice()),
     },
     cache: { max_size_gb: parseFloat($("#cache-size").value) },
-    ui: { language: currentLang },
+    ui: { language: currentLang, accent: currentAccent },
     updates: { auto: $("#updates-auto").checked },
   };
 }
@@ -1270,6 +1294,7 @@ function applyConfig(cfg) {
   // Language comes from the server, not localStorage
   currentLang = (ui.language === "fr") ? "fr" : "en";
   applyI18n();
+  applyAccent(ui.accent || "lime");
 
   const activeSource = (s && s.active) || "immich";
   setRadio("source-active", activeSource);
@@ -1689,6 +1714,18 @@ function versionInfo(name) {
   };
 }
 
+// Don't trust a stale "available" flag: if the newest version is the one
+// already running (same commit or same version), the frame is up to date.
+function normalizeUpdate(u) {
+  if (u && u.available && !u.pinned
+      && ((u.latest_commit && u.latest_commit === u.current_commit)
+          || (u.latest_version && u.latest_version === u.running_version))) {
+    u.available = false;
+  }
+  return u;
+}
+async function getUpdate() { return normalizeUpdate(await jget("/api/update")); }
+
 function renderUpdate(u) {
   if (u) lastUpdate = u;
   u = lastUpdate;
@@ -1721,8 +1758,7 @@ function renderUpdate(u) {
       + `<span class="subject">${escapeHtml(t("updates.pinned_sub"))}</span>`;
   } else if (u.available) {
     const v = u.latest_version || u.latest_commit || "?";
-    st.innerHTML = escapeHtml(t("updates.available", { v }))
-      + (u.latest_subject ? `<span class="subject">${escapeHtml(u.latest_subject)}</span>` : "");
+    st.textContent = t("updates.available", { v });
   } else if (u.checked_at) {
     st.innerHTML = escapeHtml(t("updates.up_to_date"))
       + `<span class="subject">${escapeHtml(t("updates.checked_at", { date: fmtDate(u.checked_at) }))}</span>`;
@@ -1744,6 +1780,7 @@ function renderUpdate(u) {
   note.textContent = noteText;
   note.classList.toggle("hidden", !noteText);
   note.classList.toggle("is-error", noteErr);
+  note.classList.toggle("is-ok", !noteErr && u.message === "updated" && !!noteText);
 
   const running = u.state === "checking" || u.state === "updating";
   const usable = u.updater_installed !== false;
@@ -1810,7 +1847,7 @@ async function loadVersions() {
 }
 
 async function loadUpdate() {
-  try { renderUpdate(await jget("/api/update")); } catch (e) { /* non-blocking */ }
+  try { renderUpdate(await getUpdate()); } catch (e) { /* non-blocking */ }
 }
 
 function startErrorText(res) {
@@ -1839,7 +1876,7 @@ async function checkUpdates() {
     while (Date.now() < deadline) {
       await sleep(3000);
       let u;
-      try { u = await jget("/api/update"); } catch (e) { continue; }
+      try { u = await getUpdate(); } catch (e) { continue; }
       // The updater rewrites updated_at on every state change; a fresh stamp
       // with a settled state means this run is over.
       const settled = u.state !== "checking" && u.state !== "updating";
@@ -1924,7 +1961,7 @@ async function runInstall(url, body, latestMode) {
     while (Date.now() < deadline) {
       await sleep(3000);
       let s;
-      try { s = await jget("/api/update"); }
+      try { s = await getUpdate(); }
       catch (e) { text.textContent = t("updates.overlay_offline"); continue; }
       lastUpdate = s;
       text.textContent = t("updates.overlay_wait");
@@ -2084,7 +2121,7 @@ $$('input[name="hours-preset"]').forEach(r => r.addEventListener("change", () =>
 
 // ----- Popover menus: power (top right) and "More" (phone tab bar) -----
 function closePopovers(except) {
-  [["#btn-power", "#power-menu"], ["#btn-nav-more", "#more-menu"]].forEach(([b, m]) => {
+  [["#btn-power", "#power-menu"], ["#btn-nav-more", "#more-menu"], ["#btn-accent", "#accent-menu"]].forEach(([b, m]) => {
     if (m === except) return;
     $(m).hidden = true;
     $(b).setAttribute("aria-expanded", "false");
@@ -2099,15 +2136,17 @@ function togglePopover(btnSel, menuSel) {
   if (open) { const first = menu.querySelector("button, a"); if (first) first.focus(); }
 }
 $("#btn-power").onclick = (e) => { e.stopPropagation(); togglePopover("#btn-power", "#power-menu"); };
+$("#btn-accent").onclick = (e) => { e.stopPropagation(); togglePopover("#btn-accent", "#accent-menu"); };
 $("#btn-nav-more").onclick = (e) => { e.stopPropagation(); togglePopover("#btn-nav-more", "#more-menu"); };
 document.addEventListener("click", (e) => {
   if (!e.target.closest(".popover")) closePopovers();
 });
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
-  const wasPower = !$("#power-menu").hidden, wasMore = !$("#more-menu").hidden;
+  const wasPower = !$("#power-menu").hidden, wasMore = !$("#more-menu").hidden, wasAccent = !$("#accent-menu").hidden;
   closePopovers();
-  if (wasPower) $("#btn-power").focus();
+  if (wasAccent) $("#btn-accent").focus();
+  else if (wasPower) $("#btn-power").focus();
   else if (wasMore) $("#btn-nav-more").focus();
 });
 
@@ -2134,6 +2173,20 @@ $("#btn-shutdown").onclick = async () => {
     setFeedback(fb, errText(e), "error");
   }
 };
+
+// Accent colour: previews instantly, saved like any other setting (shown as
+// "Language and colour" in the save bar).
+let currentAccent = "lime";
+function applyAccent(name) {
+  currentAccent = name;
+  document.documentElement.dataset.accent = name;
+  $$('input[name="accent"]').forEach(r => { r.checked = r.value === name; });
+}
+$$('input[name="accent"]').forEach(r => r.addEventListener("change", () => {
+  if (!r.checked) return;
+  applyAccent(r.value);
+  updateDirty();
+}));
 
 // Language change previews instantly and is saved like any other setting
 // (it shows up as "Language" in the save bar).

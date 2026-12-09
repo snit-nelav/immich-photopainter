@@ -32,7 +32,7 @@ Everything — album, refresh frequency, orientation, display mode, language —
 - 📱 **HEIC (iPhone) photos supported** — in an Immich album or dropped into the Local tab, they are converted on the fly with libheif.
 - 🔄 **Updates from the UI** — every night at 02:00 the frame pulls the latest `main` from GitHub, reinstalls itself, checks it still works and rolls back automatically if not (switch it off to only be notified). **Check for updates** / **Install the new version** buttons, and a one-click **return to an earlier version** if a release misbehaves. Frames you set up for family stay current with zero intervention.
 - 🌈 **Floyd-Steinberg dithering** against the native Spectra 6 palette — better color rendition than the stock Waveshare driver.
-- 🧭 **Built for non-technical users** — section menu (left on desktop, bottom tabs on phones), one main action per screen, pictograms for orientation and display modes, high-contrast text, advanced settings behind *More options*, explicit Save / Discard.
+- 🧭 **Built for non-technical users** — section menu (left on desktop, bottom tabs on phones), one main action per screen, pictograms for orientation and display modes, high-contrast text, advanced settings behind *More options*, explicit Save / Discard, and a choice of 10 highlight colours (lime, mint, teal, sky blue, blue, violet, pink, red, orange, yellow).
 - 🌍 **Bilingual UI** (🇬🇧 / 🇫🇷), every preference persisted server-side (no cookies, no localStorage).
 - 🔒 **LAN-only** by design (no auth needed, no cloud, no analytics).
 
@@ -95,7 +95,7 @@ The install script takes care of everything (drivers, the [PWR_PIN patch](#-pitf
 Open **`http://<your-host>.local/`** (or `http://<pi-ip>/`) on any device on your LAN. The page is bilingual (🇬🇧 / 🇫🇷) and built for non-technical users: black background, large readable text, one main action per screen, and everything rarely needed tucked behind **More options**.
 
 - 🧭 **Navigation** — a menu on the left on a computer, a tab bar at the bottom on a phone. Each section has its own address (`#photos`, `#schedule`…), so the browser's back button and reloads keep your place. Small markers in the menu flag what needs attention: a problem, unsaved changes, an available update.
-- ⏻ **Power** (top-right, on every screen) — **Restart** or **Shut down** the frame, each with a confirmation.
+- 🎨 **Colour** and ⏻ **Power** (top-right, on every screen, next to the language) — pick the page's highlight colour (previewed instantly, kept with **Save**), or **Restart** / **Shut down** the frame, each with a confirmation.
 - 💾 **Save / Discard bar** — settings are only applied when you hit **Save**; the bar says exactly which sections have unsaved changes, **Discard** puts everything back, and the browser warns you before closing the tab with pending changes.
 
 The sections:

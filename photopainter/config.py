@@ -123,8 +123,14 @@ class WebConfig(BaseModel):
     enabled: bool = True
 
 
+AccentColor = Literal["lime", "mint", "teal", "sky", "blue", "violet",
+                      "pink", "red", "orange", "yellow"]
+
+
 class UIConfig(BaseModel):
     language: Literal["en", "fr"] = "en"
+    # Highlight colour of the web UI (buttons, selections). Cosmetic only.
+    accent: AccentColor = "lime"
 
 
 class UpdatesConfig(BaseModel):
