@@ -133,7 +133,9 @@ apply_commit() {
     git reset --hard --quiet "$NEW"
     if reinstall && health_check; then
         log "switched to ${NEW:0:7} ($trigger)"
-        write_status state=idle message=updated \
+        # available=false first: --install passes available=true after it
+        # (a pinned older version still has a newer one on main).
+        write_status state=idle message=updated available=false \
             current_commit="${NEW:0:7}" current_version="$(version_at "$NEW")" "$@"
         event INFO auto_update "from=${OLD:0:7}" "to=${NEW:0:7}" "trigger=$trigger"
         exit 0
