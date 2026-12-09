@@ -1739,7 +1739,7 @@ function renderUpdate(u) {
   $("#footer-version").textContent = "photopainter " + (u.running_version || "");
   ver.innerHTML = t("updates.running", { v: escapeHtml(u.running_version || "—") });
 
-  // Headline + icon colour (green up to date, blue new version, red problem)
+  // Headline + icon colour (accent = up to date, amber = new version, red = problem)
   const icon = $("#update-icon");
   const iconKind = updateNeedsHelp(u) || u.updater_installed === false ? "is-error"
     : u.available || u.pinned ? "is-warn" : u.checked_at ? "is-ok" : "";

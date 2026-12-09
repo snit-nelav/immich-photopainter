@@ -24,7 +24,7 @@
   --accent-soft: #1a2b06;    /* selected card background (white text 15.1:1) */
 
   /* Status colours — never alone: always icon + words */
-  --ok: var(--accent);       /* positive status follows the chosen colour… */
+  --ok: var(--accent);       /* positive status always uses the chosen colour */
   --warn: #ffc24d;           /* 13.1:1 */
   --danger: #ff8a80;         /* 9.2:1 */
   --danger-soft: #3a1512;
@@ -168,9 +168,6 @@ code { font-family: var(--mono); font-size: 0.95em; }
 :root[data-accent="red"] { --accent: #ff6e6e; --accent-hover: #ffa0a0; --accent-soft: #281111; }
 :root[data-accent="orange"] { --accent: #ff9f43; --accent-hover: #ffc084; --accent-soft: #28190a; }
 :root[data-accent="yellow"] { --accent: #ffe14d; --accent-hover: #ffeb8b; --accent-soft: #28240c; }
-/* …except for colours that read as "attention" / "problem": an "All good"
-   badge in red, orange or yellow would be misleading, so it stays green. */
-:root[data-accent="red"], :root[data-accent="orange"], :root[data-accent="yellow"] { --ok: #5fe38a; }
 .accent-picker { position: relative; }
 .btn-accent { min-height: 2.75rem; padding: 0 var(--s4); gap: var(--s2); }
 .accent-dot { width: 1.1rem; height: 1.1rem; border-radius: 50%; background: var(--accent); border: 2px solid #fff; flex: none; }
