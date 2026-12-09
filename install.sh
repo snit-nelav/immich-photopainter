@@ -5,8 +5,8 @@
 #   cd immich-photopainter
 #   sudo ./install.sh
 #
-# Idempotent: safe to re-run. Also re-run every night by update.sh when
-# GitHub `main` has new commits (auto-update, see step 12).
+# Idempotent: safe to re-run. Also re-run by /usr/local/sbin/photopainter-update
+# (update.sh in this repo) when GitHub `main` has new commits (see step 12).
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -71,10 +71,12 @@ mkdir -p /opt/photopainter
 # Fresh copy of the package so modules deleted upstream don't linger.
 rm -rf /opt/photopainter/photopainter
 cp -r "$REPO_DIR/photopainter" /opt/photopainter/
-# `install` writes a new inode: safe even for update.sh, which is running
-# while it gets replaced during an auto-update.
 install -m 0755 "$REPO_DIR/refresh.sh" /opt/photopainter/refresh.sh
-install -m 0755 "$REPO_DIR/update.sh" /opt/photopainter/update.sh
+# The updater runs as root: install it root-owned outside the user-writable
+# /opt/photopainter. `install` writes a new inode, so replacing it while it
+# runs (during an update) is safe.
+install -o root -g root -m 0755 "$REPO_DIR/update.sh" /usr/local/sbin/photopainter-update
+rm -f /opt/photopainter/update.sh
 cp "$REPO_DIR/config.yaml.example" /opt/photopainter/
 chown -R "$USER_NAME:$USER_NAME" /opt/photopainter
 
@@ -141,9 +143,10 @@ visudo -c -f /etc/sudoers.d/010-photopainter-shutdown >/dev/null
 
 # --- 11. gunicorn binds on port 80 via AmbientCapabilities (in the unit) ---
 
-# --- 12. Auto-update: shallow clone of GitHub main + nightly run at 02:00 ---
-# update.sh fetches main into this clone; when there are new commits it
-# re-runs this script from there, health-checks, and rolls back on failure.
+# --- 12. Updates: shallow clone of GitHub main + nightly run at 02:00 ---
+# photopainter-update fetches main into this clone; when there are new
+# commits (and updates.auto is on, or the UI asked for it) it re-runs this
+# script from there, health-checks, and rolls back on failure.
 REPO_URL=https://github.com/snit-nelav/immich-photopainter.git
 SRC_DIR=/opt/photopainter-src
 if [[ ! -d "$SRC_DIR/.git" ]]; then
@@ -155,10 +158,20 @@ if [[ ! -d "$SRC_DIR/.git" ]]; then
     fi
 fi
 cat > /etc/cron.d/photopainter-update <<EOF
-# photopainter: nightly auto-update from GitHub main (see /opt/photopainter/update.sh)
-0 2 * * * root /opt/photopainter/update.sh >> /var/log/photopainter/update.log 2>&1
+# photopainter: nightly update check at 02:00, installs only if updates.auto is on
+0 2 * * * root /usr/local/sbin/photopainter-update >> /var/log/photopainter/update.log 2>&1
 EOF
 chmod 0644 /etc/cron.d/photopainter-update
+
+# The web UI's "Check for updates" / "Update now" buttons start the updater
+# as a transient systemd unit (so it survives the web service restart that
+# install.sh performs). Only these command lines are allowed; the archived
+# branch name passed to --install is validated by the updater itself.
+cat > /etc/sudoers.d/011-photopainter-update <<EOF
+$USER_NAME ALL=(root) NOPASSWD: /usr/bin/systemd-run --unit=photopainter-update --collect /usr/local/sbin/photopainter-update --manual, /usr/bin/systemd-run --unit=photopainter-update-check --collect /usr/local/sbin/photopainter-update --check, /usr/bin/systemd-run --unit=photopainter-update --collect /usr/local/sbin/photopainter-update --install release-*
+EOF
+chmod 0440 /etc/sudoers.d/011-photopainter-update
+visudo -c -f /etc/sudoers.d/011-photopainter-update >/dev/null
 
 # --- 13. (Re)start: restart, not start, so a re-run loads the new code ---
 systemctl restart photopainter-web.service

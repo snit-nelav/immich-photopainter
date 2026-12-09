@@ -19,19 +19,20 @@ Everything — album, refresh frequency, orientation, display mode, language —
 ## ✨ Features
 
 - 🗂️ **Two photo sources** — an **Immich** album on your LAN, or a **Local** library you upload through the web UI (drag-and-drop, JPG / PNG / WEBP / HEIC, auto-resized to fit the frame). Switch between them in one click; each source keeps its own state, no mixing.
-- 🎲 **Fair random rotation** refreshed every **5–60 min** (configurable). Every photo is shown **exactly once, in random order, before any photo comes back** — whatever the album size. A progress line (`Round 2: 123 / 531 photos shown`) and a **↺ Restart rotation** button sit in both the Local and Immich tabs; switching source or album restarts the rotation automatically.
+- 🎲 **Fair random rotation** refreshed every **5–60 min** (configurable). Every photo is shown **exactly once, in random order, before any photo comes back** — whatever the album size. The round's progress and a **Start again from the beginning** button are in *Photos → More options*; switching source or album restarts the rotation automatically.
 - 🔄 **Rotation 0° / 90° / 180° / 270°** — hang the frame portrait, landscape, upside-down… the canvas adapts.
 - 🎨 **Per-orientation display modes** — **fill** (crop to frame), **square** (1:1 centered), or **original** (full photo with bands). Bands color: white or black.
-- 🎚️ **Image enhancement** sliders (brightness / saturation / sharpness) with a **Live preview** button to iterate on the panel without leaving the UI.
+- 🎚️ **Colours and sharpness** sliders (brightness / saturation / sharpness) with a **Save and try on the frame** button to iterate on the panel without leaving the UI.
 - 🗓️ **Weekly activity calendar (7×24)** — click any hour-cell to toggle it on/off, click a day label to flip the whole row, click an hour label to flip the whole column. Silent slots cost nothing on e-paper.
-- 💾 **Per-source local cache (1–10 GB)** with nightly auto-purge + a manual **Clear cache** button — if Immich is offline, the frame keeps cycling from what it already has. The Local source needs no cache (its photos already live on the Pi).
+- 💾 **Per-source local cache (1–10 GB)** with nightly auto-purge + a manual delete button (*Copies kept on the frame*) — if Immich is offline, the frame keeps cycling from what it already has. The Local source needs no cache (its photos already live on the Pi).
 - 🚨 **At-a-glance error badge** in the bottom-left corner of the photo: a wifi-off pictogram when the radio link is down, an alert-triangle for any other problem (Immich unreachable, crashes, …). Vanishes automatically once a cycle succeeds again.
-- 📊 **Status block** with the photo's filename + EXIF capture date, plus a collapsible **activity log** (structured events, paginated, one-click clear) for easy troubleshooting.
-- 🛠️ **Remote reboot / shutdown** of the Pi from the UI — no SSH needed.
+- 📊 **Now showing** page with the live preview, filename + EXIF capture date and a plain-language status, plus a **History** page (structured events, paginated, one-click clear) for troubleshooting.
+- 🛠️ **Remote restart / shutdown** of the Pi from the **Power** menu (top-right) — no SSH needed.
 - 🔁 **Survives reboots** — refresh lock and live preview live on persistent storage, the frame picks up automatically on power-up.
 - 📱 **HEIC (iPhone) photos supported** — in an Immich album or dropped into the Local tab, they are converted on the fly with libheif.
-- 🔄 **Nightly auto-update** — every night at 02:00 the frame pulls the latest `main` from GitHub, reinstalls itself, checks it still works and rolls back automatically if not. Frames you set up for family stay current with zero intervention.
+- 🔄 **Updates from the UI** — every night at 02:00 the frame pulls the latest `main` from GitHub, reinstalls itself, checks it still works and rolls back automatically if not (switch it off to only be notified). **Check for updates** / **Install the new version** buttons, and a one-click **return to an earlier version** if a release misbehaves. Frames you set up for family stay current with zero intervention.
 - 🌈 **Floyd-Steinberg dithering** against the native Spectra 6 palette — better color rendition than the stock Waveshare driver.
+- 🧭 **Built for non-technical users** — section menu (left on desktop, bottom tabs on phones), one main action per screen, pictograms for orientation and display modes, high-contrast text, advanced settings behind *More options*, explicit Save / Discard.
 - 🌍 **Bilingual UI** (🇬🇧 / 🇫🇷), every preference persisted server-side (no cookies, no localStorage).
 - 🔒 **LAN-only** by design (no auth needed, no cloud, no analytics).
 
@@ -91,34 +92,34 @@ The install script takes care of everything (drivers, the [PWR_PIN patch](#-pitf
 
 ### 5️⃣ Configure from the web UI
 
-Open **`http://<your-host>.local/`** (or `http://<pi-ip>/`) on any device on your LAN. The page is bilingual (🇬🇧 / 🇫🇷, switcher top-right). Below the always-visible status, every section is **collapsed by default** — click its header to fold/unfold (`+` / `−`).
+Open **`http://<your-host>.local/`** (or `http://<pi-ip>/`) on any device on your LAN. The page is bilingual (🇬🇧 / 🇫🇷) and built for non-technical users: black background, large readable text, one main action per screen, and everything rarely needed tucked behind **More options**.
 
-1. 📊 **Last cycle status** (always visible) — shows the filename + EXIF capture date of the current photo, a thumbnail preview, and a **↻ Refresh now** button.
+- 🧭 **Navigation** — a menu on the left on a computer, a tab bar at the bottom on a phone. Each section has its own address (`#photos`, `#schedule`…), so the browser's back button and reloads keep your place. Small markers in the menu flag what needs attention: a problem, unsaved changes, an available update.
+- ⏻ **Power** (top-right, on every screen) — **Restart** or **Shut down** the frame, each with a confirmation.
+- 💾 **Save / Discard bar** — settings are only applied when you hit **Save**; the bar says exactly which sections have unsaved changes, **Discard** puts everything back, and the browser warns you before closing the tab with pending changes.
 
-2. 🖼️ **Photo album** — the section is organized in **source tabs**. Each tab has a **radio button** that becomes the active source on save; switching tabs flips the radio and turns the Save bar red until you confirm.
+The sections:
 
-   - **Local** (default tab) — a drag-and-drop area where you drop photos (JPG / PNG / WEBP / HEIC, max 50 MB each, auto-resized to fit the frame). The library shows as a scrollable 4-column grid; click thumbnails to multi-select, then use **🗑 Delete** to remove them or **⬇ Download** to grab a ZIP of the selection. A storage bar in the toolbar shows how full the SD card is (turns red above 85 %). Duplicates (same filename) are skipped, not re-uploaded. No cache to configure — the photos already live on the Pi. A **Photo rotation** block shows the current round's progress, with a **↺ Restart rotation** button.
-   - **Immich** — fill in the **Immich URL**, the **API key** (built-in tutorial lists the 3 permissions: `album.read`, `asset.read`, `asset.download`), and pick an **Album** from the dropdown that auto-fills after URL + key are saved. Below it, the **Photo rotation** block (round progress, how many unreadable photos were skipped, **↺ Restart rotation**). At the bottom, a **Local cache** slider (1–10 GB) + **Clear cache** button — kept *per source* so a future Google Photos tab won't mix with this one.
+1. 🏠 **Now showing** (landing page) — the photo currently on the frame, a clear *Working normally* / *Needs attention* status, the **Show another photo** button, when the next photo is due, and a summary (photos, schedule, software) with *Change* links. Technical timings sit under *Technical details*.
 
-     > 🔌 The album's photos are enumerated through Immich's `POST /api/search/metadata` endpoint, which works on both the **v2.x** and **v3.x** server lines. (Immich v3 removed the older embedded-`assets` album payload, so anything before this endpoint existed is not supported — but every currently maintained Immich release is fine.)
+2. 🖼️ **Photos** — first the question *Where do the photos come from?*:
+   - **Photos I send to the frame** — drag-and-drop or pick photos (JPG / PNG / WEBP / HEIC, max 50 MB each, auto-resized). The library is a grid: tap photos to select them, then **Download** (ZIP) or **Delete**. A bar shows how full the SD card is. Duplicates (same file name) are skipped.
+   - **An Immich album** — pick the **album**. The connection (Immich address + access key, with a built-in tutorial listing the 3 permissions `album.read`, `asset.read`, `asset.download`) is under *Connection to Immich*, opened automatically until it is set up.
 
-3. 🗓️ **Schedule**
-   - **Refresh frequency** — `5 / 10 / 15 / 20 / 30 / 45 / 60 min`.
-   - **Activity calendar** — 7×24 grid (Mon–Sun × 0h–23h). Click a cell to toggle it. Click a day label to flip the whole row, click an hour label to flip the whole column. Presets: `All on` / `All off`.
+     > 🔌 Album photos are listed through Immich's `POST /api/search/metadata` endpoint, which works on both the **v2.x** and **v3.x** server lines.
+   - **More options** — *Order of the photos* (round progress, unreadable photos skipped, **Start again from the beginning**) and, for Immich, *Copies kept on the frame* (size 1–10 GB, delete the copies).
 
-4. 📐 **Frame & layout**
-   - **Frame orientation** (`0° / 90° / 180° / 270°`) — match the way you hang it.
-   - **Display mode** for photos that match the frame's orientation **and** for those that don't (`fill`, `square`, or `original`), plus the **bands color** (white / black) for square / original.
+3. 🖼️ **Frame & display** — *How is the frame hung on the wall?* (4 drawn pictograms: upright, sideways, and both upside-down) and *How should photos fill the frame?* (3 pictograms: fill the frame, square, whole photo). **More options**: the mode for photos in the other orientation, the bands colour, and *Colours and sharpness* (brightness / saturation / sharpness sliders with **Save and try on the frame**).
 
-5. 🎚️ **Image enhancement** — brightness / saturation / sharpness sliders (range `0.0 – 2.0`, `1.0` = identity). The **👁 Live preview** button pushes the current photo to the panel with the new values so you can iterate without leaving the page.
+4. 🕑 **Schedule** — how often the photo changes (`5 / 10 / 15 / 20 / 30 / 45 / 60 min`) and three quick choices: *Day and night*, *Daytime 8:00–22:00*, or *My own hours*, which reveals the 7×24 grid (tap a cell, a day or an hour to toggle it).
 
-6. 🛠️ **System** — two sub-blocks:
-   - **Maintenance** — `⟳ Reboot` and `⏻ Shutdown` buttons (each with a confirmation prompt).
-   - **Logs** (nested collapsible) — paginated event log with **Load more** / **Clear** buttons.
+5. 🔄 **Software** — the installed version and whether an update is available (with its title), **Check for updates** and **Install the new version**, and the *Update automatically every night at 2:00* switch (off = the frame only checks and tells you). **More options**: *Go back to an earlier version* — restores an archived release and keeps the frame on it (no automatic update) until you click **Return to the latest version**.
 
-Hit **💾 Save** (sticky bottom-right bar — gray when there are no changes, red when there are). A first photo appears on the panel in ~25 seconds. 🎉
+6. 📜 **History** — the activity log (newest first, *Show older entries*, *Clear*), for troubleshooting.
 
-That's it — the frame refreshes on its own from now on, and updates itself every night at 02:00 from this repo's `main` branch (log: `/var/log/photopainter/update.log`; the outcome also shows up in the UI's activity log as `auto_update`). If something breaks, a small **🚨 error badge** appears in the bottom-left of the photo (wifi-off icon for radio problems, alert-triangle for everything else); it vanishes on its own as soon as a cycle succeeds again.
+Hit **Save**. A first photo appears on the panel within a minute. 🎉
+
+That's it — the frame refreshes on its own from now on, and updates itself every night at 02:00 from this repo's `main` branch (log: `/var/log/photopainter/update.log`; the outcome also shows up in **History** as `auto_update`). If something breaks, a small **🚨 error badge** appears in the bottom-left of the photo (wifi-off icon for radio problems, alert-triangle for everything else); it vanishes on its own as soon as a cycle succeeds again.
 
 ---
 

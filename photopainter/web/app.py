@@ -43,6 +43,13 @@ logger = logging.getLogger(__name__)
 
 CONFIG_PATH = Path("/etc/photopainter/config.yaml")
 LAST_STATUS_PATH = Path("/var/lib/photopainter/last_status.json")
+UPDATE_STATUS_PATH = Path("/var/lib/photopainter/update_status.json")
+UPDATER_PATH = Path("/usr/local/sbin/photopainter-update")
+REPO_URL = "https://github.com/snit-nelav/immich-photopainter.git"
+ARCHIVE_REF_RE = re.compile(r"^release-(\d{4})-(\d{2})-(\d{2})-v(\d+)\.(\d+)\.(\d+)$")
+# Oldest archived release the UI may roll back to: earlier ones lack the
+# update section / pinning, so a frame sent back there could never return.
+MIN_ROLLBACK_VERSION = (0, 11, 0)
 # Preview file lives on the persistent volume so it survives a reboot
 # (was previously /tmp which is tmpfs and wiped on Trixie).
 PREVIEW_PATH = Path("/var/lib/photopainter/preview.png")
@@ -434,6 +441,96 @@ def create_app() -> Flask:
         if not PREVIEW_PATH.exists():
             abort(404)
         return send_file(PREVIEW_PATH, mimetype="image/png")
+
+    @app.get("/api/update")
+    def get_update():
+        """Update state for the UI: running version, auto flag, and what the
+        last check found (written by /usr/local/sbin/photopainter-update)."""
+        from photopainter import __version__
+        status: dict = {}
+        try:
+            status = json.loads(UPDATE_STATUS_PATH.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            pass
+        return jsonify({
+            "running_version": __version__,
+            "auto": load_config(CONFIG_PATH).updates.auto,
+            "updater_installed": UPDATER_PATH.exists(),
+            "state": status.get("state", "idle"),
+            "message": status.get("message") or None,
+            "available": bool(status.get("available", False)),
+            "current_commit": status.get("current_commit"),
+            "current_version": status.get("current_version"),
+            "latest_commit": status.get("latest_commit"),
+            "latest_version": status.get("latest_version"),
+            "latest_subject": status.get("latest_subject"),
+            "checked_at": status.get("checked_at"),
+            "updated_at": status.get("updated_at"),
+            "pinned": status.get("pinned") or None,
+        })
+
+    def _start_updater(unit: str, *args: str):
+        cmd = ["sudo", "-n", "/usr/bin/systemd-run", f"--unit={unit}", "--collect",
+               str(UPDATER_PATH), *args]
+        try:
+            r = subprocess.run(cmd, capture_output=True, text=True, timeout=15)
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            return jsonify({"error": "start_failed", "details": str(exc)}), 500
+        if r.returncode != 0:
+            err = (r.stderr or r.stdout).strip()
+            if "already" in err.lower() or "exists" in err.lower():
+                return jsonify({"error": "already_running"}), 409
+            return jsonify({"error": "start_failed", "details": err[:300]}), 500
+        return jsonify({"status": "started"})
+
+    @app.post("/api/update/check")
+    def update_check():
+        return _start_updater("photopainter-update-check", "--check")
+
+    @app.post("/api/update/apply")
+    def update_apply():
+        events_log.log_event("INFO", "update_requested", trigger="manual")
+        return _start_updater("photopainter-update", "--manual")
+
+    @app.get("/api/update/versions")
+    def update_versions():
+        """Archived releases = GitHub branches release-YYYY-MM-DD-vX.Y.Z,
+        newest first, limited to those able to roll forward again."""
+        try:
+            r = subprocess.run(["git", "ls-remote", "--heads", REPO_URL, "release-*"],
+                               capture_output=True, text=True, timeout=20)
+        except (OSError, subprocess.TimeoutExpired):
+            return jsonify({"error": "github_unreachable"}), 502
+        if r.returncode != 0:
+            return jsonify({"error": "github_unreachable"}), 502
+        versions = []
+        for line in r.stdout.splitlines():
+            sha, _, ref = line.partition("\t")
+            name = ref.removeprefix("refs/heads/")
+            m = ARCHIVE_REF_RE.match(name)
+            if not m:
+                continue
+            y, mo, d, *ver = m.groups()
+            ver_t = tuple(int(x) for x in ver)
+            if ver_t < MIN_ROLLBACK_VERSION:
+                continue
+            versions.append({"name": name, "commit": sha[:7], "date": f"{y}-{mo}-{d}",
+                             "version": ".".join(ver), "_key": ver_t})
+        versions.sort(key=lambda v: v.pop("_key"), reverse=True)
+        pinned = None
+        try:
+            pinned = json.loads(UPDATE_STATUS_PATH.read_text(encoding="utf-8")).get("pinned") or None
+        except (OSError, json.JSONDecodeError):
+            pass
+        return jsonify({"versions": versions, "pinned": pinned})
+
+    @app.post("/api/update/install")
+    def update_install():
+        ref = (request.get_json(silent=True) or {}).get("ref", "")
+        if not isinstance(ref, str) or not ARCHIVE_REF_RE.match(ref):
+            return jsonify({"error": "invalid_ref"}), 400
+        events_log.log_event("INFO", "update_requested", trigger="rollback", ref=ref)
+        return _start_updater("photopainter-update", "--install", ref)
 
     @app.get("/api/rotation")
     def get_rotation():

@@ -2,267 +2,639 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#000000">
   <title>photopainter</title>
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-  <header>
-    <div class="header-row">
-      <div>
-        <h1>📷 photopainter</h1>
-        <p class="muted" data-i18n="header.subtitle">e-paper photo frame</p>
+  <!-- Icon sprite (inline, no external resources). Every icon is paired with a text label. -->
+  <svg class="sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 11L12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></symbol>
+    <symbol id="i-photos" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1"/><circle cx="9" cy="10" r="1.6"/><path d="M3 17l5-5 4 4 3-3 6 6"/></symbol>
+    <symbol id="i-display" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="1"/><rect x="8" y="5.5" width="8" height="13"/><path d="M8 15l2.5-3 2 2 1.5-1.5 2 2.5"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
+    <symbol id="i-software" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v8M8.5 11.5L12 15l3.5-3.5"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></symbol>
+    <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></symbol>
+    <symbol id="i-restart" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 13.7-5.7L20 8.5"/><path d="M20 4v4.5h-4.5"/><path d="M20 12a8 8 0 0 1-13.7 5.7L4 15.5"/><path d="M4 20v-4.5h4.5"/></symbol>
+    <symbol id="i-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5"/><path d="M12 17.3v.2"/></symbol>
+    <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M2.5 8.5a15 15 0 0 1 4.3-2.7M10 5.2A15 15 0 0 1 21.5 8.5M5.5 12a10 10 0 0 1 3-1.8M13 10a10 10 0 0 1 5.5 2M8.8 15.4a5 5 0 0 1 6.4 0M12 19v.2M3 3l18 18"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="1.5"/><path d="M12 16V8M9 11l3-3 3 3"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 19h10.5a4 4 0 0 0 .4-8 6 6 0 0 0-11.6 1.3A3.4 3.4 0 0 0 7 19z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+    <symbol id="i-allday" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 9.3h18M3 14.6h18M9 4v16M15 4v16"/></symbol>
+    <!-- Orientation pictograms: the frame as it hangs. The filled tab marks the
+         same physical edge of the frame in every drawing. Styles are attributes
+         because document CSS does not reach inside <use>. -->
+    <symbol id="o-0" viewBox="0 0 48 48"><rect x="14" y="3" width="20" height="36" rx="1.5"/><rect x="19" y="41" width="10" height="4" rx="1" fill="currentColor" stroke="none"/><path d="M17 31l5-6 4 4 3-3 3 4" stroke-width="1.6"/><circle cx="20" cy="15" r="1.8" stroke-width="1.6"/></symbol>
+    <symbol id="o-90" viewBox="0 0 48 48"><rect x="9" y="12" width="36" height="22" rx="1.5"/><rect x="3" y="18" width="4" height="10" rx="1" fill="currentColor" stroke="none"/><path d="M15 29l6-7 5 5 4-4 7 6" stroke-width="1.6"/><circle cx="17" cy="18" r="1.8" stroke-width="1.6"/></symbol>
+    <symbol id="o-180" viewBox="0 0 48 48"><rect x="14" y="9" width="20" height="36" rx="1.5"/><rect x="19" y="3" width="10" height="4" rx="1" fill="currentColor" stroke="none"/><path d="M17 37l5-6 4 4 3-3 3 4" stroke-width="1.6"/><circle cx="20" cy="21" r="1.8" stroke-width="1.6"/></symbol>
+    <symbol id="o-270" viewBox="0 0 48 48"><rect x="3" y="12" width="36" height="22" rx="1.5"/><rect x="41" y="18" width="4" height="10" rx="1" fill="currentColor" stroke="none"/><path d="M9 29l6-7 5 5 4-4 7 6" stroke-width="1.6"/><circle cx="11" cy="18" r="1.8" stroke-width="1.6"/></symbol>
+    <!-- Fit pictograms: the photo (filled) inside the frame (outline); dark = plain bands -->
+    <symbol id="f-fill" viewBox="0 0 48 48"><rect x="12" y="4" width="24" height="40" rx="1.5" fill="currentColor" fill-opacity="0.45"/><path d="M12 34l7-8 5 5 4-4 8 9" stroke-width="1.6"/><circle cx="19" cy="14" r="2" stroke-width="1.6"/></symbol>
+    <symbol id="f-square" viewBox="0 0 48 48"><rect x="12" y="4" width="24" height="40" rx="1.5"/><rect x="12" y="12" width="24" height="24" fill="currentColor" fill-opacity="0.45" stroke="none"/><path d="M12 32l6-6 4 4 4-3 10 8" stroke-width="1.6"/><circle cx="18" cy="18" r="1.8" stroke-width="1.6"/></symbol>
+    <symbol id="f-original" viewBox="0 0 48 48"><rect x="12" y="4" width="24" height="40" rx="1.5"/><rect x="12" y="17" width="24" height="14" fill="currentColor" fill-opacity="0.45" stroke="none"/><path d="M12 29l6-5 4 3 4-2 10 5" stroke-width="1.6"/><circle cx="17" cy="21" r="1.5" stroke-width="1.4"/></symbol>
+  </svg>
+
+  <a class="skip-link" href="#content" data-i18n="a11y.skip">Skip to content</a>
+
+  <div class="app">
+    <!-- ==============================================================
+         Sidebar (desktop) — becomes top bar + bottom tab bar on phones
+         ============================================================== -->
+    <aside class="sidebar">
+      <div class="brand">
+        <p class="wordmark">photopainter</p>
+        <p class="tagline" data-i18n="header.subtitle">Your photo frame</p>
       </div>
-      <div class="lang-switch">
-        <label data-i18n="language">Language</label>
-        <select id="lang-select"><option value="en">English</option><option value="fr">Français</option></select>
+
+      <nav class="nav" aria-label="Sections" data-i18n-aria="nav.aria">
+        <a class="nav-item" href="#now" data-view="now">
+          <svg class="icon nav-icon" aria-hidden="true"><use href="#i-home"/></svg>
+          <span class="nav-text"><span class="nav-long" data-i18n="nav.now">Now showing</span><span class="nav-short" data-i18n="nav.short.now">Home</span></span>
+          <span class="nav-badge" data-badge-for="now" hidden></span>
+        </a>
+        <a class="nav-item" href="#photos" data-view="photos">
+          <svg class="icon nav-icon" aria-hidden="true"><use href="#i-photos"/></svg>
+          <span class="nav-text"><span class="nav-long" data-i18n="nav.photos">Photos</span><span class="nav-short" data-i18n="nav.short.photos">Photos</span></span>
+          <span class="nav-badge" data-badge-for="photos" hidden></span>
+        </a>
+        <a class="nav-item" href="#looks" data-view="looks">
+          <svg class="icon nav-icon" aria-hidden="true"><use href="#i-display"/></svg>
+          <span class="nav-text"><span class="nav-long" data-i18n="nav.looks">Frame &amp; display</span><span class="nav-short" data-i18n="nav.short.looks">Display</span></span>
+          <span class="nav-badge" data-badge-for="looks" hidden></span>
+        </a>
+        <a class="nav-item" href="#schedule" data-view="schedule">
+          <svg class="icon nav-icon" aria-hidden="true"><use href="#i-clock"/></svg>
+          <span class="nav-text"><span class="nav-long" data-i18n="nav.schedule">Schedule</span><span class="nav-short" data-i18n="nav.short.schedule">Schedule</span></span>
+          <span class="nav-badge" data-badge-for="schedule" hidden></span>
+        </a>
+
+        <p class="nav-group" data-i18n="nav.group.care">Maintenance</p>
+        <a class="nav-item nav-secondary" href="#software" data-view="software">
+          <svg class="icon nav-icon" aria-hidden="true"><use href="#i-software"/></svg>
+          <span class="nav-text"><span class="nav-long" data-i18n="nav.software">Software</span></span>
+          <span class="nav-badge" data-badge-for="software" hidden></span>
+        </a>
+        <a class="nav-item nav-secondary" href="#history" data-view="history">
+          <svg class="icon nav-icon" aria-hidden="true"><use href="#i-history"/></svg>
+          <span class="nav-text"><span class="nav-long" data-i18n="nav.history">History</span></span>
+          <span class="nav-badge" data-badge-for="history" hidden></span>
+        </a>
+
+        <!-- Phones only: groups the maintenance views behind "More" -->
+        <div class="nav-more">
+          <button id="btn-nav-more" type="button" class="nav-item" aria-expanded="false" aria-controls="more-menu">
+            <svg class="icon nav-icon" aria-hidden="true"><use href="#i-more"/></svg>
+            <span class="nav-text"><span class="nav-short" data-i18n="nav.short.more">More</span></span>
+            <span class="nav-badge" data-badge-for="more" hidden></span>
+          </button>
+          <div id="more-menu" class="popover more-menu" hidden>
+            <a class="menu-item" href="#software" data-view="software">
+              <svg class="icon" aria-hidden="true"><use href="#i-software"/></svg>
+              <span data-i18n="nav.software">Software</span>
+              <span class="nav-badge" data-badge-for="software" hidden></span>
+            </a>
+            <a class="menu-item" href="#history" data-view="history">
+              <svg class="icon" aria-hidden="true"><use href="#i-history"/></svg>
+              <span data-i18n="nav.history">History</span>
+            </a>
+          </div>
+        </div>
+      </nav>
+
+      <p id="footer-version" class="sidebar-version">photopainter</p>
+    </aside>
+
+    <!-- Persistent top-right controls: language + power, on every view -->
+    <div class="top-actions">
+      <label class="lang-switch">
+        <span class="sr-only" data-i18n="language">Language</span>
+        <select id="lang-select">
+          <option value="en">English</option>
+          <option value="fr">Français</option>
+        </select>
+      </label>
+      <div class="power">
+        <button id="btn-power" type="button" class="btn btn-secondary btn-power" aria-expanded="false" aria-controls="power-menu">
+          <svg class="icon" aria-hidden="true"><use href="#i-power"/></svg>
+          <span data-i18n="power.label">Power</span>
+        </button>
+        <div id="power-menu" class="popover power-menu" hidden>
+          <p class="popover-help" data-i18n="maintenance.help">The last photo stays on screen in both cases.</p>
+          <button id="btn-reboot" type="button" class="menu-item">
+            <svg class="icon" aria-hidden="true"><use href="#i-restart"/></svg>
+            <span><span class="menu-title" data-i18n="maintenance.reboot">Restart the frame</span><span class="menu-desc" data-i18n="maintenance.reboot_desc">If something seems stuck. About 1 minute.</span></span>
+          </button>
+          <button id="btn-shutdown" type="button" class="menu-item menu-danger">
+            <svg class="icon" aria-hidden="true"><use href="#i-power"/></svg>
+            <span><span class="menu-title" data-i18n="maintenance.shutdown">Shut down the frame</span><span class="menu-desc" data-i18n="maintenance.shutdown_desc">Before unplugging it.</span></span>
+          </button>
+        </div>
       </div>
     </div>
-  </header>
+    <p id="reboot-feedback" class="toast" role="status"></p>
 
-  <main>
-    <section class="card">
-      <h2 data-i18n="status.title">Last cycle status</h2>
-      <div id="status-body" class="muted" data-i18n="status.loading">loading…</div>
-      <div class="preview-wrapper">
-        <img id="preview" alt="preview" style="display:none">
-        <div id="preview-empty" class="preview-empty" data-i18n="status.no_preview">No preview yet — waiting for the next refresh.</div>
-      </div>
-      <div class="status-actions">
-        <button id="btn-refresh" class="primary" data-i18n="actions.refresh">↻ Refresh now</button>
-        <span id="action-feedback" class="muted"></span>
-      </div>
-    </section>
+    <main id="content" class="content">
 
-    <section class="card">
-      <details class="card-fold">
-      <summary><span class="card-h2" data-i18n="source.title">Photo album</span></summary>
+      <!-- ============================================================
+           Home — what is on the frame
+           ============================================================ -->
+      <section class="view" id="view-now" data-view="now" aria-labelledby="now-title">
+        <h1 id="now-title" class="view-title" tabindex="-1" data-i18n="now.title">On the frame right now</h1>
 
-      <div class="tabs" role="tablist">
-        <label class="tab">
-          <input type="radio" name="source-active" value="local">
-          <span data-i18n="source.local.tab">Local</span>
-        </label>
-        <label class="tab">
-          <input type="radio" name="source-active" value="immich">
-          <span>Immich</span>
-        </label>
-        <!-- Future:
-        <label class="tab">
-          <input type="radio" name="source-active" value="google">
-          <span>Google Photos</span>
-        </label>
-        -->
-      </div>
+        <div class="now-grid">
+          <figure class="frame-preview">
+            <img id="preview" alt="" style="display:none">
+            <div id="preview-empty" class="preview-empty" data-i18n="status.no_preview">No preview yet. It will appear after the next photo change.</div>
+          </figure>
 
-      <div class="tab-panel" data-panel="local">
-        <p class="local-instruction" data-i18n="local.drop_hint">Drop photos here or click to browse</p>
-        <p class="muted small local-formats" data-i18n="local.formats">JPG · PNG · WEBP · HEIC — max 50 MB each, auto-resized to fit the frame</p>
-        <div class="local-actions">
-          <button id="btn-local-select-all" type="button" data-i18n="local.select_all">☐ Select all</button>
-          <button id="btn-local-delete" type="button" class="danger" disabled data-i18n="local.delete">🗑 Delete</button>
-          <button id="btn-local-download" type="button" disabled data-i18n="local.download">⬇ Download</button>
-          <div id="storage-bar" class="storage-bar" title="">
-            <div id="storage-fill" class="storage-fill"></div>
-            <span id="storage-label" class="storage-label">—</span>
+          <div class="now-info">
+            <div id="status-body" class="status-body" aria-live="polite"></div>
+            <div class="actions">
+              <button id="btn-refresh" type="button" class="btn btn-primary btn-wide">
+                <svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>
+                <span data-i18n="actions.refresh">Show another photo now</span>
+              </button>
+            </div>
+            <p id="action-feedback" class="feedback" role="status"></p>
+            <p id="next-refresh" class="next-refresh"></p>
+            <div id="status-tech"></div>
           </div>
         </div>
-        <div id="drop-zone" class="drop-zone">
-          <input type="file" id="local-file-input" multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" hidden>
-          <div id="local-grid" class="local-grid"></div>
-        </div>
-        <div class="system-block rotation-block">
-          <h3 class="system-sub" data-i18n="rotation.title">Photo rotation</h3>
-          <p class="muted small" data-i18n="rotation.intro">Every photo is shown once, in random order, before any photo comes back. Changing source or album restarts the rotation.</p>
-          <p class="muted small" data-rotation-info="local">—</p>
-          <button type="button" data-rotation-reset="local" data-i18n="rotation.reset">↺ Restart rotation</button>
-          <span class="muted small" data-rotation-feedback="local"></span>
-        </div>
-      </div>
 
-      <div class="tab-panel active" data-panel="immich">
-        <label><span data-i18n="source.url">Server URL</span>
-          <input type="text" id="immich-url" placeholder="https://photo.example.com">
-        </label>
+        <section class="panel" aria-labelledby="summary-title">
+          <h2 id="summary-title" class="panel-title" data-i18n="summary.title">Your settings</h2>
+          <ul class="summary">
+            <li class="summary-row">
+              <svg class="icon summary-icon" aria-hidden="true"><use href="#i-photos"/></svg>
+              <span class="summary-text"><span class="summary-label" data-i18n="summary.photos">Photos</span><span id="sum-photos" class="summary-value">—</span></span>
+              <a class="link" href="#photos" data-i18n="summary.change">Change</a>
+            </li>
+            <li class="summary-row">
+              <svg class="icon summary-icon" aria-hidden="true"><use href="#i-clock"/></svg>
+              <span class="summary-text"><span class="summary-label" data-i18n="summary.schedule">When it changes</span><span id="sum-schedule" class="summary-value">—</span></span>
+              <a class="link" href="#schedule" data-i18n="summary.change">Change</a>
+            </li>
+            <li class="summary-row">
+              <svg class="icon summary-icon" aria-hidden="true"><use href="#i-software"/></svg>
+              <span class="summary-text"><span class="summary-label" data-i18n="summary.software">Software</span><span id="sum-software" class="summary-value">—</span></span>
+              <a class="link" href="#software" data-i18n="summary.see">See</a>
+            </li>
+          </ul>
+        </section>
+      </section>
 
-        <label><span data-i18n="source.api_key">API key</span>
-          <input type="text" id="immich-api-key">
-        </label>
-        <details class="help">
-          <summary data-i18n="source.api_key_tuto.summary">How to create an API key in Immich?</summary>
-          <ol>
-            <li data-i18n="source.api_key_tuto.step1">In Immich, click your avatar (top right) → Account Settings.</li>
-            <li data-i18n="source.api_key_tuto.step2">Tab "API Keys" → "New API Key", name it "photopainter".</li>
-            <li data-i18n="source.api_key_tuto.step3">Check only these permissions:</li>
-            <ul>
-              <li><code>album.read</code></li>
-              <li><code>asset.read</code></li>
-              <li><code>asset.download</code></li>
-            </ul>
-            <li data-i18n="source.api_key_tuto.step3_note">No write/admin permission needed.</li>
-            <li data-i18n="source.api_key_tuto.step4">Click Create, then copy the key (shown once).</li>
-            <li data-i18n="source.api_key_tuto.step5">Paste it above and save.</li>
-          </ol>
+      <!-- ============================================================
+           Photos
+           ============================================================ -->
+      <section class="view" id="view-photos" data-view="photos" aria-labelledby="photos-title" hidden>
+        <h1 id="photos-title" class="view-title" tabindex="-1" data-i18n="photos.title">Choose the photos</h1>
+
+        <fieldset class="panel panel-first">
+          <legend class="panel-title" data-i18n="source.question">Where do the photos come from?</legend>
+          <div class="choice-grid choice-grid-2">
+            <label class="choice">
+              <input type="radio" name="source-active" value="local">
+              <span class="choice-body">
+                <svg class="icon choice-icon" aria-hidden="true"><use href="#i-upload"/></svg>
+                <span class="choice-title" data-i18n="source.local.tab">Photos I send to the frame</span>
+                <span class="choice-desc" data-i18n="source.local.desc">From this phone or computer.</span>
+              </span>
+            </label>
+            <label class="choice">
+              <input type="radio" name="source-active" value="immich">
+              <span class="choice-body">
+                <svg class="icon choice-icon" aria-hidden="true"><use href="#i-cloud"/></svg>
+                <span class="choice-title" data-i18n="source.immich.tab">An Immich album</span>
+                <span class="choice-desc" data-i18n="source.immich.desc">From your Immich photo server.</span>
+              </span>
+            </label>
+          </div>
+          <p class="help" data-i18n="source.apply_note">This choice takes effect when you save.</p>
+        </fieldset>
+
+        <!-- Photos stored on the frame -->
+        <div class="source-panel" data-panel="local">
+          <section class="panel" aria-labelledby="local-title">
+            <div class="panel-head">
+              <h2 id="local-title" class="panel-title" data-i18n="local.title">Photos on the frame</h2>
+              <button id="btn-local-add" type="button" class="btn btn-primary">
+                <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>
+                <span data-i18n="local.add">Add photos</span>
+              </button>
+            </div>
+
+            <div id="drop-zone" class="drop-zone" role="button" tabindex="0" aria-describedby="drop-formats">
+              <input type="file" id="local-file-input" multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" hidden>
+              <div class="drop-hint">
+                <span class="drop-title" data-i18n="local.drop_hint">Drop photos here, or tap to choose them</span>
+                <span id="drop-formats" class="drop-formats" data-i18n="local.formats">Photos from a phone or camera (JPG, PNG, HEIC…), up to 50 MB each.</span>
+              </div>
+              <div id="local-grid" class="local-grid"></div>
+            </div>
+
+            <div class="toolbar">
+              <div class="toolbar-group">
+                <button id="btn-local-select-all" type="button" class="btn btn-secondary btn-small">Select all</button>
+                <button id="btn-local-download" type="button" class="btn btn-secondary btn-small" disabled>
+                  <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
+                  <span id="local-download-label" data-i18n="local.download">Download</span>
+                </button>
+              </div>
+              <button id="btn-local-delete" type="button" class="btn btn-danger btn-small" disabled>
+                <svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>
+                <span id="local-delete-label" data-i18n="local.delete">Delete</span>
+              </button>
+            </div>
+            <p id="local-feedback" class="feedback" role="status"></p>
+
+            <div class="storage">
+              <div class="storage-head">
+                <span class="field-label" data-i18n="local.storage">Space used on the frame</span>
+                <span id="storage-label" class="storage-label">—</span>
+              </div>
+              <div id="storage-bar" class="storage-bar" title="">
+                <div id="storage-fill" class="storage-fill"></div>
+              </div>
+            </div>
+          </section>
+
+          <details class="more-options" id="adv-local">
+            <summary>
+              <span class="more-title" data-i18n="more.title">More options</span>
+              <span class="more-hint" data-i18n="more.local">Order of the photos</span>
+            </summary>
+            <div class="more-body">
+              <section class="sub" aria-labelledby="rot-local-title">
+                <h3 id="rot-local-title" class="sub-title" data-i18n="rotation.title">Order of the photos</h3>
+                <p class="help" data-i18n="rotation.intro">Every photo is shown once, in random order, before any photo comes back.</p>
+                <p class="stat" data-rotation-info="local">—</p>
+                <div class="actions">
+                  <button type="button" class="btn btn-secondary" data-rotation-reset="local" data-i18n="rotation.reset">Start again from the beginning</button>
+                </div>
+                <p class="feedback" data-rotation-feedback="local" role="status"></p>
+              </section>
+            </div>
+          </details>
+        </div>
+
+        <!-- Immich -->
+        <div class="source-panel" data-panel="immich" hidden>
+          <section class="panel" aria-labelledby="album-title">
+            <h2 id="album-title" class="panel-title" data-i18n="source.album">Album to display</h2>
+            <div class="field">
+              <label for="immich-album" class="sr-only" data-i18n="source.album">Album to display</label>
+              <select id="immich-album"><option value="" data-i18n="source.album_placeholder">Choose an album</option></select>
+              <p id="albums-feedback" class="feedback" role="status"></p>
+              <button id="btn-reload-albums" type="button" class="link" data-i18n="source.reload_albums">Reload the list of albums</button>
+            </div>
+          </section>
+
+          <details class="more-options" id="adv-immich-connection">
+            <summary>
+              <span class="more-title" data-i18n="immich.title">Connection to Immich</span>
+              <span class="more-hint" data-i18n="immich.hint">Server address and access key — set up once</span>
+            </summary>
+            <div class="more-body">
+              <div class="field">
+                <label for="immich-url" class="field-label" data-i18n="source.url">Immich server address</label>
+                <input type="url" id="immich-url" name="immich-url" placeholder="https://photos.example.com…" autocomplete="off" spellcheck="false" inputmode="url">
+              </div>
+              <div class="field">
+                <label for="immich-api-key" class="field-label" data-i18n="source.api_key">Access key (API key)</label>
+                <input type="text" id="immich-api-key" name="immich-api-key" autocomplete="off" spellcheck="false">
+              </div>
+              <details class="disclosure">
+                <summary data-i18n="source.api_key_tuto.summary">How do I create an access key in Immich?</summary>
+                <ol>
+                  <li data-i18n="source.api_key_tuto.step1">In Immich, click your avatar (top right), then Account Settings.</li>
+                  <li data-i18n="source.api_key_tuto.step2">Open “API Keys”, then “New API Key”, and name it “photopainter”.</li>
+                  <li><span data-i18n="source.api_key_tuto.step3">Tick only these permissions:</span>
+                    <ul>
+                      <li><code translate="no">album.read</code></li>
+                      <li><code translate="no">asset.read</code></li>
+                      <li><code translate="no">asset.download</code></li>
+                    </ul>
+                  </li>
+                  <li data-i18n="source.api_key_tuto.step3_note">No write or admin permission is needed.</li>
+                  <li data-i18n="source.api_key_tuto.step4">Click Create, then copy the key (it is shown only once).</li>
+                  <li data-i18n="source.api_key_tuto.step5">Paste it above, save, then reload the list of albums.</li>
+                </ol>
+              </details>
+            </div>
+          </details>
+
+          <details class="more-options" id="adv-immich">
+            <summary>
+              <span class="more-title" data-i18n="more.title">More options</span>
+              <span class="more-hint" data-i18n="more.immich">Order of the photos, copies kept on the frame</span>
+            </summary>
+            <div class="more-body">
+              <section class="sub" aria-labelledby="rot-immich-title">
+                <h3 id="rot-immich-title" class="sub-title" data-i18n="rotation.title">Order of the photos</h3>
+                <p class="help" data-i18n="rotation.intro">Every photo is shown once, in random order, before any photo comes back.</p>
+                <p class="stat" data-rotation-info="immich">—</p>
+                <div class="actions">
+                  <button type="button" class="btn btn-secondary" data-rotation-reset="immich" data-i18n="rotation.reset">Start again from the beginning</button>
+                </div>
+                <p class="feedback" data-rotation-feedback="immich" role="status"></p>
+              </section>
+
+              <section class="sub" aria-labelledby="cache-title">
+                <h3 id="cache-title" class="sub-title" data-i18n="cache.title">Copies kept on the frame</h3>
+                <p class="help" data-i18n="cache.intro">The frame keeps copies of the photos it downloads, so it keeps working when Immich can't be reached. The oldest are removed every night.</p>
+                <div class="field">
+                  <div class="range-head">
+                    <label for="cache-size" class="field-label" data-i18n="cache.max_size">Maximum space for copies</label>
+                    <span class="range-value"><output id="cache-size-val" for="cache-size">2.0</output> <span data-i18n="unit.gb">GB</span></span>
+                  </div>
+                  <input type="range" id="cache-size" min="1" max="10" step="0.5" value="2">
+                </div>
+                <p id="cache-info" class="stat">—</p>
+                <div class="actions">
+                  <button id="btn-cache-clear" type="button" class="btn btn-danger">
+                    <svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>
+                    <span data-i18n="cache.clear">Delete the copies</span>
+                  </button>
+                </div>
+                <p class="help" data-i18n="cache.clear_help">Your photos stay safe in Immich.</p>
+                <p id="cache-feedback" class="feedback" role="status"></p>
+              </section>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           Frame & display — physical setup and how photos look
+           ============================================================ -->
+      <section class="view" id="view-looks" data-view="looks" aria-labelledby="looks-title" hidden>
+        <h1 id="looks-title" class="view-title" tabindex="-1" data-i18n="looks.title">The frame and how photos look</h1>
+
+        <fieldset class="panel panel-first">
+          <legend class="panel-title" id="orient-title" data-i18n="orientation.title">How is the frame hung on the wall?</legend>
+          <p class="help" data-i18n="orientation.help">Pick the drawing that matches your frame. The small tab marks the same edge of the frame in every drawing. If photos appear upside down, pick the other drawing of the same shape.</p>
+          <div id="rotation-buttons" class="picto-grid" role="radiogroup" aria-labelledby="orient-title"></div>
+        </fieldset>
+
+        <fieldset class="panel">
+          <legend class="panel-title" data-i18n="display.compatible">How should photos fill the frame?</legend>
+          <p class="help" data-i18n="display.compatible_help">For photos in the same direction as the frame (most of them).</p>
+          <div class="picto-grid picto-grid-3 radios" data-target="compatible_mode">
+            <label class="picto"><input type="radio" name="compatible_mode" value="fill"><span class="picto-body"><svg class="picto-svg" aria-hidden="true"><use href="#f-fill"/></svg><span class="picto-title" data-i18n="display.fill">Fill the frame</span><span class="picto-desc" data-i18n="display.fill_desc">Edges trimmed a little</span></span></label>
+            <label class="picto"><input type="radio" name="compatible_mode" value="square"><span class="picto-body"><svg class="picto-svg" aria-hidden="true"><use href="#f-square"/></svg><span class="picto-title" data-i18n="display.square">Square</span><span class="picto-desc" data-i18n="display.square_desc">Plain bands above and below</span></span></label>
+            <label class="picto"><input type="radio" name="compatible_mode" value="original"><span class="picto-body"><svg class="picto-svg" aria-hidden="true"><use href="#f-original"/></svg><span class="picto-title" data-i18n="display.original">Whole photo</span><span class="picto-desc" data-i18n="display.original_desc">Nothing cut, plain bands</span></span></label>
+          </div>
+        </fieldset>
+
+        <details class="more-options" id="adv-looks">
+          <summary>
+            <span class="more-title" data-i18n="more.title">More options</span>
+            <span class="more-hint" data-i18n="more.looks">Photos in the other direction, band colour, colours and sharpness</span>
+          </summary>
+          <div class="more-body">
+            <fieldset class="sub">
+              <legend class="sub-title" data-i18n="display.inverted">Photos in the other direction</legend>
+              <p class="help" data-i18n="display.inverted_help">For example a wide photo on an upright frame.</p>
+              <div class="picto-grid picto-grid-3 radios" data-target="inverted_mode">
+                <label class="picto"><input type="radio" name="inverted_mode" value="fill"><span class="picto-body"><svg class="picto-svg" aria-hidden="true"><use href="#f-fill"/></svg><span class="picto-title" data-i18n="display.fill">Fill the frame</span><span class="picto-desc" data-i18n="display.fill_inv_desc">A large part is cut off</span></span></label>
+                <label class="picto"><input type="radio" name="inverted_mode" value="square"><span class="picto-body"><svg class="picto-svg" aria-hidden="true"><use href="#f-square"/></svg><span class="picto-title" data-i18n="display.square">Square</span><span class="picto-desc" data-i18n="display.square_desc">Plain bands above and below</span></span></label>
+                <label class="picto"><input type="radio" name="inverted_mode" value="original"><span class="picto-body"><svg class="picto-svg" aria-hidden="true"><use href="#f-original"/></svg><span class="picto-title" data-i18n="display.original">Whole photo</span><span class="picto-desc" data-i18n="display.original_desc">Nothing cut, plain bands</span></span></label>
+              </div>
+            </fieldset>
+
+            <section class="sub" aria-labelledby="bg-label">
+              <h3 class="sub-title" id="bg-label" data-i18n="display.bg_color">Colour of the bands</h3>
+              <p class="help" data-i18n="display.bg_note">Used by “Square” and “Whole photo”.</p>
+              <div class="pills" id="bg-buttons" role="group" aria-labelledby="bg-label">
+                <button type="button" data-value="white"><span class="swatch swatch-white" aria-hidden="true"></span><span data-i18n="display.white">White</span></button>
+                <button type="button" data-value="black"><span class="swatch swatch-black" aria-hidden="true"></span><span data-i18n="display.black">Black</span></button>
+              </div>
+            </section>
+
+            <section class="sub" aria-labelledby="enhance-title">
+              <h3 id="enhance-title" class="sub-title" data-i18n="enhance.title">Colours and sharpness</h3>
+              <p class="help" data-i18n="enhance.help">The colour screen looks a little dull. Raising these slightly helps. 1.00 means unchanged.</p>
+              <div class="field">
+                <div class="range-head">
+                  <label for="brightness" class="field-label" data-i18n="enhance.brightness">Brightness</label>
+                  <output id="brightness-val" class="range-value" for="brightness">1.00</output>
+                </div>
+                <input type="range" id="brightness" min="0" max="2" step="0.05" value="1">
+              </div>
+              <div class="field">
+                <div class="range-head">
+                  <label for="saturation" class="field-label" data-i18n="enhance.saturation">Colour intensity</label>
+                  <output id="saturation-val" class="range-value" for="saturation">1.00</output>
+                </div>
+                <input type="range" id="saturation" min="0" max="2" step="0.05" value="1">
+              </div>
+              <div class="field">
+                <div class="range-head">
+                  <label for="sharpness" class="field-label" data-i18n="enhance.sharpness">Sharpness</label>
+                  <output id="sharpness-val" class="range-value" for="sharpness">1.00</output>
+                </div>
+                <input type="range" id="sharpness" min="0" max="2" step="0.05" value="1">
+              </div>
+              <div class="actions">
+                <button id="btn-live-preview" type="button" class="btn btn-secondary" data-i18n="enhance.live_preview">Save and try on the frame</button>
+                <button id="btn-enhance-reset" type="button" class="link" data-i18n="enhance.reset">Back to 1.00</button>
+              </div>
+              <p class="help" data-i18n="enhance.live_help">Saves all your changes, then redraws the current photo (about 25 seconds).</p>
+              <p id="live-preview-feedback" class="feedback" role="status"></p>
+            </section>
+          </div>
         </details>
+      </section>
 
-        <label><span data-i18n="source.album">Album to display</span>
-          <select id="immich-album"><option value="" data-i18n="source.album_placeholder">— select an album —</option></select>
-          <button id="btn-reload-albums" type="button" class="link" data-i18n="source.reload_albums">↻ reload list</button>
-        </label>
-        <p id="albums-feedback" class="muted small"></p>
+      <!-- ============================================================
+           Schedule
+           ============================================================ -->
+      <section class="view" id="view-schedule" data-view="schedule" aria-labelledby="schedule-title" hidden>
+        <h1 id="schedule-title" class="view-title" tabindex="-1" data-i18n="schedule.title">When the photo changes</h1>
 
-        <div class="system-block rotation-block">
-          <h3 class="system-sub" data-i18n="rotation.title">Photo rotation</h3>
-          <p class="muted small" data-i18n="rotation.intro">Every photo is shown once, in random order, before any photo comes back. Changing source or album restarts the rotation.</p>
-          <p class="muted small" data-rotation-info="immich">—</p>
-          <button type="button" data-rotation-reset="immich" data-i18n="rotation.reset">↺ Restart rotation</button>
-          <span class="muted small" data-rotation-feedback="immich"></span>
-        </div>
+        <section class="panel panel-first" aria-labelledby="freq-title">
+          <h2 id="freq-title" class="panel-title" data-i18n="frequency.title">Show a new photo every</h2>
+          <div id="interval-buttons" class="pills" role="radiogroup" aria-labelledby="freq-title"></div>
+        </section>
 
-        <div class="system-block">
-          <h3 class="system-sub" data-i18n="cache.title">Local cache</h3>
-          <p class="muted small" data-i18n="cache.intro">Downloaded photos are cached. If Immich is unavailable, the frame uses the cache. Old entries are auto-purged every night at midnight. Each source keeps its own cache.</p>
-          <label><span data-i18n="cache.max_size">Max size:</span> <b id="cache-size-val">2.0</b> GB
-            <input type="range" id="cache-size" min="1" max="10" step="0.5" value="2">
+        <fieldset class="panel">
+          <legend class="panel-title" data-i18n="calendar.title">At what times of day?</legend>
+          <div class="choice-grid choice-grid-3">
+            <label class="choice">
+              <input type="radio" name="hours-preset" value="all">
+              <span class="choice-body">
+                <svg class="icon choice-icon" aria-hidden="true"><use href="#i-allday"/></svg>
+                <span class="choice-title" data-i18n="calendar.preset_all">Day and night</span>
+                <span class="choice-desc" data-i18n="calendar.preset_all_desc">At any hour</span>
+              </span>
+            </label>
+            <label class="choice">
+              <input type="radio" name="hours-preset" value="day">
+              <span class="choice-body">
+                <svg class="icon choice-icon" aria-hidden="true"><use href="#i-sun"/></svg>
+                <span class="choice-title" data-i18n="calendar.preset_day">Daytime only</span>
+                <span class="choice-desc" data-i18n="calendar.preset_day_desc">From 8:00 to 22:00, every day</span>
+              </span>
+            </label>
+            <label class="choice">
+              <input type="radio" name="hours-preset" value="custom">
+              <span class="choice-body">
+                <svg class="icon choice-icon" aria-hidden="true"><use href="#i-grid"/></svg>
+                <span class="choice-title" data-i18n="calendar.preset_custom">My own hours</span>
+                <span class="choice-desc" data-i18n="calendar.preset_custom_desc">Choose hour by hour</span>
+              </span>
+            </label>
+          </div>
+          <p id="cal-summary" class="stat"></p>
+
+          <div id="calendar-custom" class="calendar-custom" hidden>
+            <p class="help" data-i18n="calendar.help">Tap a square to switch that hour on or off. Tap a day or an hour to switch the whole row or column.</p>
+            <div class="calendar-tools">
+              <div class="calendar-legend" aria-hidden="true">
+                <span class="legend-item"><span class="cal-swatch cal-swatch-on"></span><span data-i18n="calendar.legend_on">Photo changes</span></span>
+                <span class="legend-item"><span class="cal-swatch cal-swatch-off"></span><span data-i18n="calendar.legend_off">No change</span></span>
+              </div>
+              <div class="toolbar-group">
+                <button id="btn-cal-all" type="button" class="btn btn-secondary btn-small" data-i18n="calendar.all_on">Switch all on</button>
+                <button id="btn-cal-none" type="button" class="btn btn-secondary btn-small" data-i18n="calendar.all_off">Switch all off</button>
+              </div>
+            </div>
+            <p class="help scroll-hint" data-i18n="calendar.scroll">Swipe sideways to see every hour.</p>
+            <div class="calendar-wrap">
+              <div id="calendar" class="calendar"></div>
+            </div>
+          </div>
+        </fieldset>
+      </section>
+
+      <!-- ============================================================
+           Software — updates
+           ============================================================ -->
+      <section class="view" id="view-software" data-view="software" aria-labelledby="software-title" hidden>
+        <h1 id="software-title" class="view-title" tabindex="-1" data-i18n="software.title">Software</h1>
+
+        <section class="panel panel-first" id="updates" aria-labelledby="updates-title">
+          <h2 id="updates-title" class="sr-only" data-i18n="updates.title">Updates</h2>
+          <div class="update-card">
+            <svg id="update-icon" class="icon update-icon" aria-hidden="true"><use href="#i-software"/></svg>
+            <div class="update-text">
+              <div id="update-status" class="update-status" role="status"></div>
+              <p id="update-version" class="update-version"></p>
+            </div>
+          </div>
+          <p id="update-note" class="notice hidden"></p>
+
+          <div class="actions">
+            <button id="btn-update-apply" type="button" class="btn btn-primary hidden">Update now</button>
+            <button id="btn-update-check" type="button" class="btn btn-secondary">
+              <svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>
+              <span data-i18n="updates.check">Check for updates</span>
+            </button>
+          </div>
+          <p id="update-feedback" class="feedback" role="status"></p>
+        </section>
+
+        <section class="panel" aria-labelledby="auto-title">
+          <h2 id="auto-title" class="sr-only" data-i18n="updates.auto">Update automatically every night at 2:00</h2>
+          <label class="switch">
+            <input type="checkbox" id="updates-auto" role="switch">
+            <span class="switch-track" aria-hidden="true"></span>
+            <span class="switch-text" data-i18n="updates.auto">Update automatically every night at 2:00</span>
           </label>
-          <p id="cache-info" class="muted small">—</p>
-          <button id="btn-cache-clear" type="button" class="danger" data-i18n="cache.clear">🗑 Clear cache</button>
-          <span id="cache-feedback" class="muted small"></span>
-        </div>
-      </div>
-      </details>
-    </section>
+          <p class="help switch-help" data-i18n="updates.auto_help">On: the frame installs new versions by itself at night. Off: it only checks, and tells you here.</p>
+        </section>
 
-    <section class="card">
-      <details class="card-fold">
-      <summary><span class="card-h2" data-i18n="schedule.title">Schedule</span></summary>
-
-      <div class="system-block">
-        <h3 class="system-sub" data-i18n="frequency.title">Refresh frequency</h3>
-        <div id="interval-buttons" class="pills"></div>
-        <p class="muted" id="next-refresh" data-i18n="frequency.next">next refresh: —</p>
-      </div>
-
-      <div class="system-block">
-        <h3 class="system-sub" data-i18n="calendar.title">Activity calendar</h3>
-        <p class="muted small" data-i18n="calendar.help">Click a cell to toggle it. Blue = the frame refreshes during that hour, white = silent. The grid scrolls horizontally on narrow screens.</p>
-        <div class="calendar-actions">
-          <button id="btn-cal-all" type="button" data-i18n="calendar.all_on">All on</button>
-          <button id="btn-cal-none" type="button" data-i18n="calendar.all_off">All off</button>
-        </div>
-        <div class="calendar-wrap">
-          <div id="calendar" class="calendar"></div>
-        </div>
-      </div>
-      </details>
-    </section>
-
-    <section class="card">
-      <details class="card-fold">
-      <summary><span class="card-h2" data-i18n="layout.title">Frame & layout</span></summary>
-
-      <div class="system-block">
-        <h3 class="system-sub" data-i18n="rotation.title">Frame orientation</h3>
-        <p class="muted small" data-i18n="rotation.help">0° / 180° = portrait, 90° / 270° = landscape. Affects the logical canvas (480×800 or 800×480) and how photos get cropped.</p>
-        <div id="rotation-buttons" class="pills"></div>
-      </div>
-
-      <div class="system-block">
-        <h3 class="system-sub" data-i18n="display.title">Display mode</h3>
-
-        <fieldset>
-          <legend data-i18n="display.compatible">Photo with same orientation as frame</legend>
-          <div class="radios" data-target="compatible_mode">
-            <label><input type="radio" name="compatible_mode" value="fill"><span><span data-i18n="display.fill">Fill frame</span> <em class="muted" data-i18n="display.fill_desc">— crop, loses borders</em></span></label>
-            <label><input type="radio" name="compatible_mode" value="square"><span><span data-i18n="display.square">Centered square</span> <em class="muted" data-i18n="display.square_desc">— plain bands around</em></span></label>
-            <label><input type="radio" name="compatible_mode" value="original"><span><span data-i18n="display.original">Original</span> <em class="muted" data-i18n="display.original_desc">— full photo, plain bands</em></span></label>
-          </div>
-        </fieldset>
-
-        <fieldset>
-          <legend data-i18n="display.inverted">Photo with opposite orientation</legend>
-          <div class="radios" data-target="inverted_mode">
-            <label><input type="radio" name="inverted_mode" value="fill"><span><span data-i18n="display.fill">Fill frame</span> <em class="muted" data-i18n="display.fill_inv_desc">— heavy crop, loses much of the photo</em></span></label>
-            <label><input type="radio" name="inverted_mode" value="square"><span><span data-i18n="display.square">Centered square</span> <em class="muted" data-i18n="display.square_desc">— plain bands around</em></span></label>
-            <label><input type="radio" name="inverted_mode" value="original"><span><span data-i18n="display.original">Original</span> <em class="muted" data-i18n="display.original_desc">— full photo, plain bands</em></span></label>
-          </div>
-        </fieldset>
-
-        <label class="bg-color"><span data-i18n="display.bg_color">Bands color</span> <span class="muted" data-i18n="display.bg_note">(Square and Original modes)</span>
-          <div class="pills" id="bg-buttons">
-            <button type="button" data-value="white" data-i18n="display.white">White</button>
-            <button type="button" data-value="black" data-i18n="display.black">Black</button>
-          </div>
-        </label>
-      </div>
-      </details>
-    </section>
-
-    <section class="card">
-      <details class="card-fold">
-      <summary><span class="card-h2" data-i18n="enhance.title">Image enhancement</span></summary>
-      <p class="muted small" data-i18n="enhance.help">Useful to compensate for the muted Spectra 6 palette. 1.0 = identity, 0.0 = removed, 2.0 = doubled.</p>
-      <label><span data-i18n="enhance.brightness">Brightness</span> <b id="brightness-val">1.00</b>
-        <input type="range" id="brightness" min="0" max="2" step="0.05" value="1">
-      </label>
-      <label><span data-i18n="enhance.saturation">Saturation</span> <b id="saturation-val">1.00</b>
-        <input type="range" id="saturation" min="0" max="2" step="0.05" value="1">
-      </label>
-      <label><span data-i18n="enhance.sharpness">Sharpness</span> <b id="sharpness-val">1.00</b>
-        <input type="range" id="sharpness" min="0" max="2" step="0.05" value="1">
-      </label>
-      <button id="btn-live-preview" class="primary" data-i18n="enhance.live_preview">👁 Live preview</button>
-      <span id="live-preview-feedback" class="muted small"></span>
-      </details>
-    </section>
-
-    <section class="card">
-      <details class="card-fold">
-      <summary><span class="card-h2" data-i18n="system.title">System</span></summary>
-
-      <div class="system-block">
-        <h3 class="system-sub" data-i18n="maintenance.title">Maintenance</h3>
-        <p class="muted small" data-i18n="maintenance.help">Reboot the Raspberry Pi (about 1 minute downtime). The frame keeps the last image on screen until the first refresh after boot.</p>
-        <button id="btn-reboot" type="button" class="danger" data-i18n="maintenance.reboot">⟳ Reboot</button>
-        <button id="btn-shutdown" type="button" class="danger" data-i18n="maintenance.shutdown">⏻ Shutdown</button>
-        <span id="reboot-feedback" class="muted small"></span>
-      </div>
-
-      <div class="system-block">
-        <details id="logs-card">
-          <summary><span class="h3-inline" data-i18n="logs.title">Logs</span></summary>
-          <p class="muted small" data-i18n="logs.help">Recent events (newest first). Auto-purged after 14 days. Paste them here if something goes wrong.</p>
-          <textarea id="logs-area" readonly></textarea>
-          <div class="logs-actions">
-            <button id="btn-logs-loadmore" type="button" data-i18n="logs.loadmore">↓ Load more</button>
-            <button id="btn-logs-clear" type="button" class="danger" data-i18n="logs.clear">🗑 Clear logs</button>
-            <span id="logs-feedback" class="muted small"></span>
+        <details class="more-options" id="update-versions">
+          <summary>
+            <span class="more-title" data-i18n="updates.versions.title">Go back to an earlier version</span>
+            <span class="more-hint" data-i18n="updates.versions.hint">If a new version causes a problem</span>
+          </summary>
+          <div class="more-body">
+            <p class="help" data-i18n="updates.versions.help">The frame then stays on that version and stops updating automatically until you choose “Return to the latest version”.</p>
+            <div class="field">
+              <label for="update-version-select" class="field-label" data-i18n="updates.versions.label">Version to restore</label>
+              <select id="update-version-select" disabled></select>
+            </div>
+            <div class="actions">
+              <button id="btn-update-install" type="button" class="btn btn-secondary" disabled data-i18n="updates.versions.restore">Restore this version</button>
+            </div>
+            <p id="update-versions-feedback" class="feedback" role="status"></p>
           </div>
         </details>
-      </div>
-      </details>
-    </section>
-  </main>
+      </section>
 
-  <div id="upload-overlay" class="hidden">
+      <!-- ============================================================
+           History — activity log
+           ============================================================ -->
+      <section class="view" id="view-history" data-view="history" aria-labelledby="history-title" hidden>
+        <h1 id="history-title" class="view-title" tabindex="-1" data-i18n="logs.title">History</h1>
+        <section class="panel panel-first" id="logs-card" aria-labelledby="history-title">
+          <p class="help" data-i18n="logs.help">Everything the frame did recently, newest first, kept for 14 days. If you need help, copy it and send it to whoever installed the frame.</p>
+          <textarea id="logs-area" readonly spellcheck="false" aria-labelledby="history-title"></textarea>
+          <div class="toolbar">
+            <button id="btn-logs-loadmore" type="button" class="btn btn-secondary" data-i18n="logs.loadmore">Show older entries</button>
+            <button id="btn-logs-clear" type="button" class="link link-danger" data-i18n="logs.clear">Clear the history</button>
+          </div>
+          <p id="logs-feedback" class="feedback" role="status"></p>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <!-- Save bar: lists what is unsaved, with Save and Discard -->
+  <div id="save-bar" class="save-bar" role="region" aria-label="Save" data-i18n-aria="save.region">
+    <div class="save-inner">
+      <p class="save-status">
+        <span id="save-state" class="save-state"></span>
+        <span id="save-feedback" class="save-feedback" role="status"></span>
+      </p>
+      <div class="save-actions">
+        <button id="btn-discard" type="button" class="btn btn-secondary" data-i18n="save.discard">Discard</button>
+        <button id="btn-save" type="button" class="btn btn-primary btn-save" disabled>
+          <svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>
+          <span data-i18n="save">Save changes</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Upload progress dialog -->
+  <div id="upload-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="upload-title">
     <div class="overlay-card">
-      <h3 data-i18n="local.upload.title">Uploading photos…</h3>
+      <h2 id="upload-title" class="overlay-title" data-i18n="local.upload.title">Sending photos…</h2>
       <progress id="upload-progress" max="0" value="0"></progress>
-      <p>
-        <b id="upload-done">0</b> <span data-i18n="local.upload.uploaded">uploaded</span>,
-        <b id="upload-ignored">0</b> <span data-i18n="local.upload.ignored">ignored</span>
+      <p class="overlay-text">
+        <b id="upload-done">0</b> <span data-i18n="local.upload.uploaded">added</span> ·
+        <b id="upload-ignored">0</b> <span data-i18n="local.upload.ignored">skipped</span>
       </p>
       <ul id="upload-errors" class="upload-errors"></ul>
-      <button id="upload-close" type="button" class="hidden" data-i18n="actions.close">Close</button>
+      <button id="upload-close" type="button" class="btn btn-primary hidden" data-i18n="actions.close">Close</button>
     </div>
   </div>
 
-  <div id="save-bar">
-    <button id="btn-save" class="big" data-i18n="save" disabled>💾 Save configuration</button>
-    <span id="save-feedback" class="muted"></span>
+  <!-- Update progress dialog -->
+  <div id="update-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="update-overlay-title">
+    <div class="overlay-card">
+      <h2 id="update-overlay-title" class="overlay-title" data-i18n="updates.overlay_title">Updating</h2>
+      <progress id="update-progress"></progress>
+      <p id="update-overlay-text" class="overlay-text" role="status"></p>
+      <p id="update-overlay-elapsed" class="overlay-sub"></p>
+      <button id="update-overlay-close" type="button" class="btn btn-primary hidden" data-i18n="actions.close">Close</button>
+    </div>
   </div>
-
-  <footer><p class="muted">v0.8.0 · LAN-only</p></footer>
 
   <script src="/static/app.js"></script>
 </body>

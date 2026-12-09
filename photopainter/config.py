@@ -127,6 +127,12 @@ class UIConfig(BaseModel):
     language: Literal["en", "fr"] = "en"
 
 
+class UpdatesConfig(BaseModel):
+    # Nightly 02:00 auto-update from GitHub main. When False the nightly run
+    # only checks, so the UI can still say an update is available.
+    auto: bool = True
+
+
 class Config(BaseModel):
     sources: SourcesConfig
     display: DisplayConfig = Field(default_factory=DisplayConfig)
@@ -136,6 +142,7 @@ class Config(BaseModel):
     logging: LoggingConfig = Field(default_factory=LoggingConfig)
     web: WebConfig = Field(default_factory=WebConfig)
     ui: UIConfig = Field(default_factory=UIConfig)
+    updates: UpdatesConfig = Field(default_factory=UpdatesConfig)
 
 
 def load_config(path: Path = Path("/etc/photopainter/config.yaml")) -> Config:
