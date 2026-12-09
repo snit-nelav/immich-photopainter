@@ -24,7 +24,7 @@
   --accent-soft: #1a2b06;    /* selected card background (white text 15.1:1) */
 
   /* Status colours — never alone: always icon + words */
-  --ok: #b8ff3d;             /* positive status — fixed lime (17.4:1), whatever the accent */
+  --ok: var(--accent);       /* positive status follows the chosen colour… */
   --warn: #ffc24d;           /* 13.1:1 */
   --danger: #ff8a80;         /* 9.2:1 */
   --danger-soft: #3a1512;
@@ -168,19 +168,25 @@ code { font-family: var(--mono); font-size: 0.95em; }
 :root[data-accent="red"] { --accent: #ff6e6e; --accent-hover: #ffa0a0; --accent-soft: #281111; }
 :root[data-accent="orange"] { --accent: #ff9f43; --accent-hover: #ffc084; --accent-soft: #28190a; }
 :root[data-accent="yellow"] { --accent: #ffe14d; --accent-hover: #ffeb8b; --accent-soft: #28240c; }
+/* …except for colours that read as "attention" / "problem": an "All good"
+   badge in red, orange or yellow would be misleading, so it stays green. */
+:root[data-accent="red"], :root[data-accent="orange"], :root[data-accent="yellow"] { --ok: #5fe38a; }
 .accent-picker { position: relative; }
 .btn-accent { min-height: 2.75rem; padding: 0 var(--s4); gap: var(--s2); }
 .accent-dot { width: 1.1rem; height: 1.1rem; border-radius: 50%; background: var(--accent); border: 2px solid #fff; flex: none; }
-.accent-menu { right: 0; top: calc(100% + var(--s2)); min-width: 19rem; }
-.swatches { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s1); padding: var(--s1); }
-.swatch { display: flex; align-items: center; gap: var(--s3); min-height: 2.75rem; padding: var(--s2) var(--s3); border: 1px solid transparent; border-radius: var(--radius); cursor: pointer; }
-.swatch:hover { background: #262626; }
-.swatch input { position: absolute; opacity: 0; pointer-events: none; }
-.swatch-dot { width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--c); flex: none; box-shadow: inset 0 0 0 2px rgba(0,0,0,.25); }
-.swatch input:checked ~ .swatch-dot { box-shadow: 0 0 0 2px #000, 0 0 0 4px #fff; }
-.swatch input:checked ~ .swatch-name { font-weight: 700; }
-.swatch input:checked ~ .swatch-name::after { content: " ✓"; }
-.swatch input:focus-visible ~ .swatch-dot { outline: 3px solid #fff; outline-offset: 4px; }
+.accent-menu { right: 0; top: calc(100% + var(--s2)); min-width: 21rem; }
+.accent-swatches { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s1); padding: var(--s1); }
+.accent-swatch { position: relative; display: flex; align-items: center; gap: var(--s3); min-height: 3rem; padding: var(--s2) var(--s3); border-radius: var(--radius); cursor: pointer; white-space: nowrap; }
+.accent-swatch:hover { background: #262626; }
+.accent-swatch input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
+.accent-swatch-dot { position: relative; width: 1.75rem; height: 1.75rem; border-radius: 50%; background: var(--c); flex: none; }
+.accent-swatch input:checked ~ .accent-swatch-dot { box-shadow: 0 0 0 2px #000, 0 0 0 4px #fff; }
+.accent-swatch input:checked ~ .accent-swatch-dot::after {
+  content: "✓"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  color: #000; font-weight: 800; font-size: 1rem; line-height: 1;
+}
+.accent-swatch input:checked ~ .accent-swatch-name { font-weight: 700; }
+.accent-swatch input:focus-visible ~ .accent-swatch-dot { outline: 3px solid #fff; outline-offset: 5px; }
 .power { position: relative; }
 .btn-power { min-height: 2.75rem; padding: 0 var(--s4); }
 

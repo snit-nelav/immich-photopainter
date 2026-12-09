@@ -1356,7 +1356,7 @@ async function loadAll(keepEdits) {
   renderStatus(await jget("/api/status"));
   loadCacheInfo();
   loadRotation();
-  loadUpdate();
+  loadUpdate().then(autoCheckUpdates);
   await loadAlbums(preserve ? $("#immich-album").value : (cfg.sources.immich.album_id || ""));
   await loadLocalFiles();
   showPreview();
@@ -1856,7 +1856,20 @@ function startErrorText(res) {
   return t("updates.start_failed", { err: b.details || b.error || ("HTTP " + res.status) });
 }
 
-async function checkUpdates() {
+// Opening the page checks GitHub by itself (at most every 10 min), so a new
+// version shows up without anyone having to click "Check for updates".
+let autoChecked = false;
+async function autoCheckUpdates() {
+  if (autoChecked) return;
+  autoChecked = true;
+  let u;
+  try { u = await getUpdate(); } catch (e) { return; }
+  if (u.updater_installed === false || u.state === "checking" || u.state === "updating") return;
+  const age = u.checked_at ? Date.now() - new Date(u.checked_at).getTime() : Infinity;
+  if (age > 10 * 60 * 1000) checkUpdates(true);
+}
+
+async function checkUpdates(silent) {
   const fb = $("#update-feedback");
   const prevStamp = lastUpdate ? lastUpdate.updated_at : null;
   updateBusy = true;
@@ -1883,8 +1896,10 @@ async function checkUpdates() {
       if (settled && u.updated_at !== prevStamp) {
         updateBusy = false;
         renderUpdate(u);
-        setFeedback(fb, t("updates.check_done"), "ok");
-        setTimeout(() => setFeedback(fb, ""), 6000);
+        if (!silent) {
+          setFeedback(fb, t("updates.check_done"), "ok");
+          setTimeout(() => setFeedback(fb, ""), 6000);
+        }
         return;
       }
       renderUpdate(u);
@@ -1993,7 +2008,7 @@ async function runInstall(url, body, latestMode) {
   }
 }
 
-$("#btn-update-check").onclick = checkUpdates;
+$("#btn-update-check").onclick = () => checkUpdates(false);
 $("#btn-update-apply").onclick = applyUpdate;
 $("#btn-update-install").onclick = installVersion;
 $("#update-version-select").onchange = renderVersionControls;
