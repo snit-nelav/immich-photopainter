@@ -1,27 +1,59 @@
-"""Local on-disk cache for downloaded originals — LRU eviction on demand.
+"""Local on-disk cache of Immich photos — reduced "display copies", sized
+automatically.
 
-Each asset is stored as a single binary file named "<asset_id>.bin" inside the
-cache directory. We use the file mtime as the access timestamp (touched on
-read), so LRU eviction can be done by ordering files by mtime ascending.
+What is stored: not the original, but a display copy (see
+image_processor.make_display_copy): orientation applied, HEIC converted,
+downscaled so the short side is 800 px — no crop, no colour adjustment, no
+dithering. That is enough for every frame rotation and display mode
+(the panel is 800 px on its long side), so nothing visible is lost, and a
+photo weighs ~150-300 KB instead of several MB.
+
+How big it gets: no fixed limit. The cache keeps every photo of the album,
+and only evicts the least recently used copies when free space on the SD card
+would drop below RESERVE_BYTES. Photos the user sends to the frame (Local
+source) take priority: the upload path calls ensure_free() first, which
+evicts cached copies to make room — never the user's photos.
+
+Each copy is "<asset_id>.jpg"; the file mtime is the access time (touched on
+read), so LRU eviction orders files by mtime ascending. Leftover "*.bin"
+originals from older versions are deleted on first use.
 """
 from __future__ import annotations
 
 import logging
 import os
+import shutil
 from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
+# Always keep this much free on the SD card (system, logs, updates, photos
+# sent to the frame).
+RESERVE_BYTES = 2 * 1024 ** 3
+SUFFIX = ".jpg"
+
 
 class AssetCache:
-    def __init__(self, path: Path, max_size_bytes: int) -> None:
+    def __init__(self, path: Path, reserve_bytes: int = RESERVE_BYTES) -> None:
         self.path = path
-        self.max_size_bytes = max_size_bytes
+        self.reserve_bytes = reserve_bytes
         self.path.mkdir(parents=True, exist_ok=True)
+        self._drop_legacy_originals()
+
+    def _drop_legacy_originals(self) -> None:
+        """Older versions cached full originals as *.bin (~4 MB each)."""
+        for f in self.path.glob("*.bin"):
+            try:
+                f.unlink()
+            except OSError:
+                pass
 
     def _file_for(self, asset_id: str) -> Path:
         safe = "".join(c for c in asset_id if c.isalnum() or c == "-")
-        return self.path / f"{safe}.bin"
+        return self.path / f"{safe}{SUFFIX}"
+
+    def _files(self) -> list[Path]:
+        return list(self.path.glob(f"*{SUFFIX}"))
 
     def has(self, asset_id: str) -> bool:
         return self._file_for(asset_id).exists()
@@ -38,6 +70,7 @@ class AssetCache:
         return f.read_bytes()
 
     def put(self, asset_id: str, data: bytes) -> None:
+        self.ensure_free(len(data))
         f = self._file_for(asset_id)
         tmp = f.with_suffix(f.suffix + ".tmp")
         tmp.write_bytes(data)
@@ -45,19 +78,52 @@ class AssetCache:
         logger.debug("cache put %s (%d bytes)", asset_id[:8], len(data))
 
     def list_ids(self) -> list[str]:
-        return [f.stem for f in self.path.glob("*.bin")]
+        return [f.stem for f in self._files()]
 
     def total_size(self) -> int:
-        return sum(f.stat().st_size for f in self.path.glob("*.bin"))
+        return sum(f.stat().st_size for f in self._files())
 
     def file_count(self) -> int:
-        return sum(1 for _ in self.path.glob("*.bin"))
+        return len(self._files())
+
+    def free_bytes(self) -> int:
+        return shutil.disk_usage(self.path).free
+
+    def ensure_free(self, extra_bytes: int = 0) -> tuple[int, int]:
+        """Evict least-recently-used copies until the card has at least
+        reserve + extra_bytes free (or the cache is empty).
+        Returns (files_removed, bytes_freed)."""
+        need = self.reserve_bytes + max(0, extra_bytes)
+        free = self.free_bytes()
+        if free >= need:
+            return (0, 0)
+        files = sorted(self._files(), key=lambda f: f.stat().st_mtime)
+        removed = freed = 0
+        for f in files:
+            if free >= need:
+                break
+            try:
+                size = f.stat().st_size
+                f.unlink()
+            except OSError as exc:
+                logger.warning("cache evict: failed on %s (%s)", f.name, exc)
+                continue
+            free += size
+            removed += 1
+            freed += size
+        if removed:
+            logger.info("cache: evicted %d copies (%.1f MB) to keep %.1f GB free",
+                        removed, freed / 1024 / 1024, need / 1024 ** 3)
+        return (removed, freed)
+
+    # Nightly maintenance (cron --purge-cache): same rule as on write.
+    purge_excess = ensure_free
 
     def clear_all(self) -> tuple[int, int]:
-        """Remove every cached asset. Returns (files_removed, bytes_freed)."""
+        """Remove every cached copy. Returns (files_removed, bytes_freed)."""
         removed = 0
         freed = 0
-        for f in self.path.glob("*.bin"):
+        for f in self._files():
             try:
                 size = f.stat().st_size
                 f.unlink()
@@ -65,29 +131,6 @@ class AssetCache:
                 freed += size
             except OSError as exc:
                 logger.warning("cache clear: failed on %s (%s)", f.name, exc)
-        return (removed, freed)
-
-    def purge_excess(self) -> tuple[int, int]:
-        """Delete the oldest files (by mtime) until total size <= max_size_bytes.
-        Returns (files_removed, bytes_freed)."""
-        files = list(self.path.glob("*.bin"))
-        total = sum(f.stat().st_size for f in files)
-        if total <= self.max_size_bytes:
-            return (0, 0)
-        files.sort(key=lambda f: f.stat().st_mtime)
-        removed = 0
-        freed = 0
-        for f in files:
-            if total <= self.max_size_bytes:
-                break
-            size = f.stat().st_size
-            try:
-                f.unlink()
-                total -= size
-                removed += 1
-                freed += size
-            except OSError as exc:
-                logger.warning("cache purge: failed on %s (%s)", f.name, exc)
         return (removed, freed)
 
 

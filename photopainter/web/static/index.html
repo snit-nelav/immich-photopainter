@@ -110,10 +110,12 @@
               <svg class="icon" aria-hidden="true"><use href="#i-history"/></svg>
               <span data-i18n="nav.history">History</span>
             </a>
+            <div class="disk-mount disk-in-menu"></div>
           </div>
         </div>
       </nav>
 
+      <div class="disk-mount disk-in-sidebar"></div>
       <p id="footer-version" class="sidebar-version">photopainter</p>
     </aside>
 
@@ -281,15 +283,6 @@
             </div>
             <p id="local-feedback" class="feedback" role="status"></p>
 
-            <div class="storage">
-              <div class="storage-head">
-                <span class="field-label" data-i18n="local.storage">Space used on the frame</span>
-                <span id="storage-label" class="storage-label">—</span>
-              </div>
-              <div id="storage-bar" class="storage-bar" title="">
-                <div id="storage-fill" class="storage-fill"></div>
-              </div>
-            </div>
           </section>
 
           <details class="more-options" id="adv-local">
@@ -375,14 +368,7 @@
 
               <section class="sub" aria-labelledby="cache-title">
                 <h3 id="cache-title" class="sub-title" data-i18n="cache.title">Copies kept on the frame</h3>
-                <p class="help" data-i18n="cache.intro">The frame keeps copies of the photos it downloads, so it keeps working when Immich can't be reached. The oldest are removed every night.</p>
-                <div class="field">
-                  <div class="range-head">
-                    <label for="cache-size" class="field-label" data-i18n="cache.max_size">Maximum space for copies</label>
-                    <span class="range-value"><output id="cache-size-val" for="cache-size">2.0</output> <span data-i18n="unit.gb">GB</span></span>
-                  </div>
-                  <input type="range" id="cache-size" min="1" max="10" step="0.5" value="2">
-                </div>
+                <p class="help" data-i18n="cache.intro">The frame keeps a light copy of every photo of the album, so it keeps working when Immich can't be reached. Nothing to set: copies only make room if the card gets full, and your photos sent to the frame always come first.</p>
                 <p id="cache-info" class="stat">—</p>
                 <div class="actions">
                   <button id="btn-cache-clear" type="button" class="btn btn-danger">

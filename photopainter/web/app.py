@@ -25,7 +25,7 @@ from flask import Flask, Response, jsonify, request, send_file, send_from_direct
 from PIL import Image, ImageOps
 
 from photopainter.config import load_config, dump_config, Config, ALLOWED_INTERVALS, ALLOWED_ROTATIONS
-from photopainter.cache import AssetCache, gb_to_bytes
+from photopainter.cache import AssetCache
 from photopainter import events_log
 from photopainter import rotation
 from photopainter.scheduler import read_last_status
@@ -175,6 +175,12 @@ def _save_upload(raw: bytes, original_name: str, directory: Path) -> tuple[str |
         img.thumbnail((LOCAL_MAX_DIM, LOCAL_MAX_DIM), Image.LANCZOS)
     if img.mode != "RGB":
         img = img.convert("RGB")
+    # Photos sent to the frame take priority over Immich copies: free room
+    # in the cache first if the card is getting full.
+    try:
+        AssetCache(load_config(CONFIG_PATH).cache.path).ensure_free(len(raw))
+    except Exception as exc:  # never block an upload on cache housekeeping
+        logger.warning("cache ensure_free before upload failed: %s", exc)
     try:
         img.save(directory / safe, "JPEG", quality=90, optimize=True)
     except OSError as exc:
@@ -190,7 +196,19 @@ def create_app() -> Flask:
 
     @app.route("/")
     def index():
-        return send_from_directory(STATIC_DIR, "index.html")
+        # Stamp the saved language and highlight colour on <html> server-side,
+        # so the first paint already uses them — otherwise the page flashes
+        # in the default lime / English until app.js has loaded the config.
+        html = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
+        try:
+            ui = load_config(CONFIG_PATH).ui
+            html = html.replace('<html lang="en">',
+                                f'<html lang="{ui.language}" data-accent="{ui.accent}">', 1)
+        except Exception as exc:  # never fail the page over a cosmetic detail
+            logger.warning("index: could not stamp ui prefs: %s", exc)
+        resp = Response(html, mimetype="text/html")
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
 
     @app.route("/static/<path:path>")
     def static_files(path):
@@ -391,9 +409,8 @@ def create_app() -> Flask:
     @app.get("/api/cache/info")
     def cache_info():
         cfg = load_config(CONFIG_PATH)
-        cache = AssetCache(cfg.cache.path, gb_to_bytes(cfg.cache.max_size_gb))
+        cache = AssetCache(cfg.cache.path)
         return jsonify({
-            "max_size_gb": cfg.cache.max_size_gb,
             "used_bytes": cache.total_size(),
             "used_gb": round(cache.total_size() / 1024 / 1024 / 1024, 3),
             "file_count": cache.file_count(),
@@ -403,11 +420,30 @@ def create_app() -> Flask:
     @app.post("/api/cache/clear")
     def cache_clear():
         cfg = load_config(CONFIG_PATH)
-        cache = AssetCache(cfg.cache.path, gb_to_bytes(cfg.cache.max_size_gb))
+        cache = AssetCache(cfg.cache.path)
         removed, freed = cache.clear_all()
         events_log.log_event("INFO", "cache_clear_manual",
                               removed=removed, freed_mb=round(freed / 1024 / 1024, 1))
         return jsonify({"status": "ok", "removed": removed, "freed_bytes": freed})
+
+    @app.get("/api/storage")
+    def storage():
+        """SD card breakdown for the UI bar: system & software / photos sent
+        to the frame / copies of Immich photos / free."""
+        cfg = load_config(CONFIG_PATH)
+        cache = AssetCache(cfg.cache.path)
+        usage = shutil.disk_usage(cfg.cache.path)
+        local_bytes = sum(f["size"] for f in _list_local_files(cfg.sources.local.path))
+        cache_bytes = cache.total_size()
+        return jsonify({
+            "total": usage.total,
+            "free": usage.free,
+            "local": local_bytes,
+            "cache": cache_bytes,
+            "cache_count": cache.file_count(),
+            "system": max(0, usage.used - local_bytes - cache_bytes),
+            "reserve": cache.reserve_bytes,
+        })
 
     @app.post("/api/refresh")
     def trigger_refresh():

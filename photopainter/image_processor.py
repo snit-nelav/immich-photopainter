@@ -62,6 +62,29 @@ def open_image(raw: bytes) -> Image.Image:
     logger.info("HEIC photo, converting with heif-dec")
     return Image.open(io.BytesIO(_heif_to_jpeg(raw)))
 
+
+# Short side of the copies kept in the cache. The panel is 800 px on its long
+# side, so with a short side of 800 px no rotation or display mode (fill,
+# square, whole photo, either orientation) ever needs to upscale.
+DISPLAY_COPY_SHORT_SIDE = 800
+
+
+def make_display_copy(raw: bytes) -> bytes:
+    """Neutral, reduced copy of a photo for the cache: orientation applied,
+    HEIC converted, RGB, downscaled (never upscaled) to a short side of
+    DISPLAY_COPY_SHORT_SIDE, JPEG q90. No crop, no colour adjustment, no
+    dithering — those happen at display time, so every setting stays free to
+    change later."""
+    img = ImageOps.exif_transpose(open_image(raw)).convert("RGB")
+    short = min(img.size)
+    if short > DISPLAY_COPY_SHORT_SIDE:
+        scale = DISPLAY_COPY_SHORT_SIDE / short
+        img = img.resize((max(1, round(img.width * scale)), max(1, round(img.height * scale))),
+                         Image.LANCZOS)
+    out = io.BytesIO()
+    img.save(out, "JPEG", quality=90, optimize=True)
+    return out.getvalue()
+
 # Spectra 6 palette — these are the only colors the panel can render.
 PALETTE_E6: list[tuple[int, int, int]] = [
     (0, 0, 0),         # black

@@ -147,7 +147,8 @@ code { font-family: var(--mono); font-size: 0.95em; }
   width: 0.8rem; height: 0.8rem; padding: 0; font-size: 0; overflow: hidden;
 }
 
-.sidebar-version { margin-top: auto; padding: var(--s4) var(--s3) 0; font-size: var(--fs-min); color: var(--fg-2); border-top: 1px solid var(--rule); }
+.disk-in-sidebar { margin-top: auto; padding: var(--s4) var(--s3); border-top: 1px solid var(--rule); }
+.sidebar-version { padding: var(--s4) var(--s3) 0; font-size: var(--fs-min); color: var(--fg-2); border-top: 1px solid var(--rule); }
 
 /* Top-right controls (language + power), on every view */
 .top-actions {
@@ -860,7 +861,7 @@ progress:indeterminate::-moz-progress-bar { background: transparent; }
   }
   .brand { padding: 0; }
   .wordmark { font-size: 1.375rem; }
-  .tagline, .sidebar-version, .nav-group, .nav-secondary { display: none; }
+  .tagline, .sidebar-version, .nav-group, .nav-secondary, .disk-in-sidebar { display: none; }
   .top-actions { top: calc((var(--topbar-h) - 2.75rem) / 2); right: var(--s3); }
   .btn-power { padding: 0 var(--s3); }
   .btn-power span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -943,3 +944,21 @@ progress:indeterminate::-moz-progress-bar { background: transparent; }
   progress:indeterminate::after { animation: none; width: 100%; opacity: 0.5; }
   .update-busy::after { animation: none; }
 }
+
+/* ----- Space on the card ----- */
+.disk-title { font-weight: 600; margin-bottom: var(--s2); }
+.disk-bar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+.disk-seg { display: block; height: 100%; min-width: 0; transition: width 500ms var(--ease); }
+.disk-system { background: #7a7a7a; }
+.disk-local { background: #fff; }
+.disk-cache { background: var(--accent); }
+.disk-sum { margin-top: var(--s2); font-size: var(--fs-min); color: var(--fg-2); font-variant-numeric: tabular-nums; }
+.disk-sum.is-warn { color: var(--warn); }
+.disk-legend { list-style: none; margin: var(--s2) 0 0; padding: 0; display: grid; gap: 2px; font-size: var(--fs-min); }
+.disk-legend li { display: flex; align-items: center; gap: var(--s2); }
+.disk-name { flex: 1; color: var(--fg-2); }
+.disk-val { font-variant-numeric: tabular-nums; }
+.disk-key { width: 0.8rem; height: 0.8rem; border-radius: 3px; flex: none; }
+.disk-key.disk-free { box-shadow: inset 0 0 0 1px var(--line); }
+.disk-in-menu { padding: var(--s3); margin-top: var(--s2); border-top: 1px solid var(--rule); }
+.disk-in-menu:empty, .disk-in-sidebar:empty { display: none; }

@@ -106,6 +106,13 @@ const I18N = {
     "local.delete_n": "Delete {n}",
     "local.download": "Download",
     "local.download_n": "Download {n}",
+    "disk.title": "Space on the card",
+    "disk.system": "System",
+    "disk.local": "Your photos",
+    "disk.cache": "Immich copies",
+    "disk.free": "Free",
+    "disk.of": "{free} free out of {total}",
+    "disk.low": "The card is almost full.",
     "local.storage": "Space used on the frame",
     "local.storage_title": "{free} free, {pct}% used",
     "local.storage_full": "The frame's memory is almost full ({pct}%). Delete some photos before adding more.",
@@ -150,14 +157,14 @@ const I18N = {
     "fb.albums_found": "{n} albums found.",
     "fb.albums_fail": "The albums could not be listed. Open “Connection to Immich” below, check the address and the key, save, then reload the list.",
     "cache.title": "Copies kept on the frame",
-    "cache.intro": "The frame keeps copies of the photos it downloads, so it keeps working when Immich can't be reached. The oldest are removed every night.",
+    "cache.intro": "The frame keeps a light copy of every photo of the album, so it keeps working when Immich can't be reached. Nothing to set: copies only make room if the card gets full, and your photos sent to the frame always come first.",
     "cache.max_size": "Maximum space for copies",
     "unit.gb": "GB",
     "cache.clear": "Delete the copies",
     "cache.clear_help": "Your photos stay safe in Immich.",
     "cache.clear_confirm": "Delete all the copies kept on the frame?\n\nYour photos stay in Immich; the next ones will simply be downloaded again.",
     "cache.cleared": "Copies deleted: {n} files, {mb} MB freed.",
-    "fb.cache_status": "Currently <b>{used}</b> used out of {max} GB ({count} photos).",
+    "fb.cache_status": "Currently <b>{used}</b> for {count} photos.",
 
     // Frame & display
     "looks.title": "The frame and how photos look",
@@ -410,6 +417,13 @@ const I18N = {
     "local.delete_n": "Supprimer {n}",
     "local.download": "Télécharger",
     "local.download_n": "Télécharger {n}",
+    "disk.title": "Place sur la carte",
+    "disk.system": "Système",
+    "disk.local": "Vos photos",
+    "disk.cache": "Copies Immich",
+    "disk.free": "Libre",
+    "disk.of": "{free} libres sur {total}",
+    "disk.low": "La carte est presque pleine.",
     "local.storage": "Espace utilisé sur le cadre",
     "local.storage_title": "{free} libres, {pct} % utilisés",
     "local.storage_full": "La mémoire du cadre est presque pleine ({pct} %). Supprimez des photos avant d'en ajouter.",
@@ -454,14 +468,14 @@ const I18N = {
     "fb.albums_found": "{n} albums trouvés.",
     "fb.albums_fail": "Impossible de lister les albums. Ouvrez « Connexion à Immich » ci-dessous, vérifiez l'adresse et la clé, enregistrez, puis rechargez la liste.",
     "cache.title": "Copies gardées sur le cadre",
-    "cache.intro": "Le cadre garde une copie des photos qu'il télécharge : il continue de fonctionner si Immich est injoignable. Les plus anciennes sont supprimées chaque nuit.",
+    "cache.intro": "Le cadre garde une copie légère de chaque photo de l'album : il continue de fonctionner si Immich est injoignable. Rien à régler : les copies ne libèrent de la place que si la carte se remplit, et vos photos envoyées au cadre passent toujours en premier.",
     "cache.max_size": "Espace maximum pour les copies",
     "unit.gb": "Go",
     "cache.clear": "Supprimer les copies",
     "cache.clear_help": "Vos photos restent en sécurité dans Immich.",
     "cache.clear_confirm": "Supprimer toutes les copies gardées sur le cadre ?\n\nVos photos restent dans Immich ; les prochaines seront simplement téléchargées à nouveau.",
     "cache.cleared": "Copies supprimées : {n} fichiers, {mb} Mo libérés.",
-    "fb.cache_status": "Actuellement <b>{used}</b> utilisés sur {max} Go ({count} photos).",
+    "fb.cache_status": "Actuellement <b>{used}</b> pour {count} photos.",
 
     "looks.title": "Le cadre et l'aspect des photos",
     "orientation.title": "Comment le cadre est-il accroché ?",
@@ -617,7 +631,8 @@ const I18N = {
   },
 };
 
-let currentLang = "en";
+// The server stamps the saved language / colour on <html> (no flash on load).
+let currentLang = document.documentElement.lang === "fr" ? "fr" : "en";
 let currentInterval = 15;
 let currentRotation = 0;
 let currentBg = "white";
@@ -1014,14 +1029,13 @@ function collectPatch() {
       // Send a deep copy so toggling cells after a save doesn't mutate the patch.
       active_hours: activeHours.map(row => row.slice()),
     },
-    cache: { max_size_gb: parseFloat($("#cache-size").value) },
     ui: { language: currentLang, accent: currentAccent },
     updates: { auto: $("#updates-auto").checked },
   };
 }
 
 // Which view owns each top-level config section (for badges + the save bar).
-const SECTION_VIEW = { sources: "photos", cache: "photos", display: "looks", scheduling: "schedule", updates: "software", ui: "language" };
+const SECTION_VIEW = { sources: "photos", display: "looks", scheduling: "schedule", updates: "software", ui: "language" };
 
 function dirtySections() {
   if (!initialPatch) return [];
@@ -1207,7 +1221,7 @@ function setDaytimeCalendar() {
 }
 
 function bindDirtyInputs() {
-  ["#immich-url", "#immich-api-key", "#immich-album", "#cache-size",
+  ["#immich-url", "#immich-api-key", "#immich-album",
    "#brightness", "#saturation", "#sharpness", "#updates-auto"].forEach(sel => {
     const el = $(sel);
     if (el) el.addEventListener("input", updateDirty);
@@ -1251,7 +1265,6 @@ async function loadCacheInfo() {
     const c = await jget("/api/cache/info");
     $("#cache-info").innerHTML = t("fb.cache_status", {
       used: fmtBytes(c.used_bytes),
-      max: (+c.max_size_gb).toLocaleString(locale()),
       count: c.file_count,
     });
   } catch (e) { $("#cache-info").textContent = "✗ " + e.message; }
@@ -1273,9 +1286,6 @@ async function loadRotation() {
   } catch (e) { /* non-blocking */ }
 }
 
-function setCacheSizeLabel(v) {
-  $("#cache-size-val").textContent = (+v).toLocaleString(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-}
 
 function setSliderLabel(k, v) {
   $("#" + k + "-val").textContent = (+v).toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -1334,9 +1344,6 @@ function applyConfig(cfg) {
     sl.oninput = e => { setSliderLabel(k, e.target.value); updateDirty(); };
   }
 
-  $("#cache-size").value = ca.max_size_gb;
-  setCacheSizeLabel(ca.max_size_gb);
-  $("#cache-size").oninput = e => { setCacheSizeLabel(e.target.value); updateDirty(); };
 
   // Nightly auto-update toggle (defaults to on when the key is missing).
   $("#updates-auto").checked = up.auto !== false;
@@ -1373,9 +1380,8 @@ function rerenderDynamicTexts() {
   renderUpdate();
   if (updateVersions) renderVersionOptions();
   updateLocalActions();
-  setCacheSizeLabel($("#cache-size").value);
   for (const k of ["brightness", "saturation", "sharpness"]) setSliderLabel(k, $("#" + k).value);
-  if (initialPatch) { loadCacheInfo(); loadRotation(); }
+  if (initialPatch) { loadCacheInfo(); loadRotation(); renderDisk(); }
   updateDirty();
 }
 
@@ -1394,6 +1400,7 @@ async function loadLocalFiles() {
     const r = await jget("/api/local/list");
     localState.files = r.files || [];
     localState.disk = r.disk || null;
+    loadDisk();
     // Drop selection entries for files that no longer exist server-side.
     for (const name of [...localState.selected]) {
       if (!localState.files.find(f => f.name === name)) localState.selected.delete(name);
@@ -1460,30 +1467,35 @@ function updateLocalActions() {
   $("#local-download-label").textContent = n ? t("local.download_n", { n }) : t("local.download");
   $("#btn-local-delete").disabled = n === 0;
   $("#btn-local-download").disabled = n === 0;
-  updateStorageBar();
   renderSummary();
 }
 
-function updateStorageBar() {
-  const fill = $("#storage-fill");
-  const label = $("#storage-label");
-  const bar = $("#storage-bar");
-  if (!fill || !label || !bar) return;
-  if (!localState.disk || !localState.disk.total) {
-    fill.style.width = "0%";
-    label.textContent = "—";
-    bar.title = "";
-    return;
-  }
-  const { used, total, free } = localState.disk;
-  const ratio = total ? used / total : 0;
-  const pct = (ratio * 100).toFixed(0);
-  fill.style.width = (ratio * 100).toFixed(1) + "%";
-  const full = ratio >= STORAGE_WARN_THRESHOLD;
-  fill.classList.toggle("warn", full);
-  label.textContent = `${fmtBytes(used)} / ${fmtBytes(total)}`;
-  label.classList.toggle("is-error", full);
-  bar.title = full ? t("local.storage_full", { pct }) : t("local.storage_title", { free: fmtBytes(free), pct });
+// ----- "Space on the card" (sidebar on desktop, "More" menu on phones) -----
+// One bar for the whole SD card: system (grey) / photos sent to the frame
+// (white) / Immich copies (accent colour) / free (empty).
+let diskInfo = null;
+async function loadDisk() {
+  try { diskInfo = await jget("/api/storage"); } catch (e) { return; }
+  renderDisk();
+}
+function renderDisk() {
+  const d = diskInfo;
+  $$(".disk-mount").forEach(m => {
+    if (!d || !d.total) { m.innerHTML = ""; return; }
+    // Tiny but non-empty parts (a few MB on a 32 GB card) still get a visible
+    // sliver, otherwise the legend would describe something the bar doesn't show.
+    const pct = v => v > 0 ? `max(${((v / d.total) * 100).toFixed(2)}%, 5px)` : "0";
+    const low = d.free / d.total < (1 - STORAGE_WARN_THRESHOLD);
+    const rows = [["system", d.system], ["local", d.local], ["cache", d.cache], ["free", d.free]];
+    m.innerHTML = `
+      <p class="disk-title">${escapeHtml(t("disk.title"))}</p>
+      <div class="disk-bar" role="img" aria-label="${escapeHtml(t("disk.of", { free: fmtBytes(d.free), total: fmtBytes(d.total) }))}">
+        <span class="disk-seg disk-system" style="width:${pct(d.system)}"></span><span class="disk-seg disk-local" style="width:${pct(d.local)}"></span><span class="disk-seg disk-cache" style="width:${pct(d.cache)}"></span>
+      </div>
+      <p class="disk-sum${low ? " is-warn" : ""}">${escapeHtml(low ? t("disk.low") + " " : "")}${escapeHtml(t("disk.of", { free: fmtBytes(d.free), total: fmtBytes(d.total) }))}</p>
+      <ul class="disk-legend">${rows.map(([k, v]) =>
+        `<li><span class="disk-key disk-${k}" aria-hidden="true"></span><span class="disk-name">${escapeHtml(t("disk." + k))}</span><span class="disk-val">${escapeHtml(fmtBytes(v))}</span></li>`).join("")}</ul>`;
+  });
 }
 
 function toggleLocalSelectAll() {
@@ -2102,6 +2114,7 @@ $("#btn-cache-clear").onclick = async () => {
     const r = await jpost("/api/cache/clear");
     setFeedback(fb, t("cache.cleared", { n: r.removed, mb: (r.freed_bytes / 1024 / 1024).toFixed(1) }), "ok");
     loadCacheInfo();
+    loadDisk();
     setTimeout(() => { setFeedback(fb, ""); }, 6000);
   } catch (e) {
     setFeedback(fb, errText(e), "error");
@@ -2192,7 +2205,7 @@ $("#btn-shutdown").onclick = async () => {
 
 // Accent colour: previews instantly, saved like any other setting (shown as
 // "Language and colour" in the save bar).
-let currentAccent = "lime";
+let currentAccent = document.documentElement.dataset.accent || "lime";
 function applyAccent(name) {
   currentAccent = name;
   document.documentElement.dataset.accent = name;
@@ -2241,4 +2254,5 @@ setInterval(() => {
   jget("/api/status").then(renderStatus).catch(() => {});
   loadRotation();
   if (!updateBusy) loadUpdate();
+  loadDisk();
 }, 30000);

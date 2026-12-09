@@ -24,7 +24,8 @@ Everything — album, refresh frequency, orientation, display mode, language —
 - 🎨 **Per-orientation display modes** — **fill** (crop to frame), **square** (1:1 centered), or **original** (full photo with bands). Bands color: white or black.
 - 🎚️ **Colours and sharpness** sliders (brightness / saturation / sharpness) with a **Save and try on the frame** button to iterate on the panel without leaving the UI.
 - 🗓️ **Weekly activity calendar (7×24)** — click any hour-cell to toggle it on/off, click a day label to flip the whole row, click an hour label to flip the whole column. Silent slots cost nothing on e-paper.
-- 💾 **Per-source local cache (1–10 GB)** with nightly auto-purge + a manual delete button (*Copies kept on the frame*) — if Immich is offline, the frame keeps cycling from what it already has. The Local source needs no cache (its photos already live on the Pi).
+- 💾 **Automatic Immich cache, nothing to set** — the frame keeps a light copy of every album photo (orientation applied, HEIC converted, short side 800 px, no crop or colour change — ~200 KB instead of several MB), so it keeps cycling when Immich is offline. Copies only make room when the SD card gets full (2 GB always kept free), and photos sent to the frame always win over them. The Local source needs no cache (its photos already live on the Pi).
+- 📏 **Space on the card** at a glance (bottom of the menu): one bar showing system, your photos, Immich copies and free space.
 - 🚨 **At-a-glance error badge** in the bottom-left corner of the photo: a wifi-off pictogram when the radio link is down, an alert-triangle for any other problem (Immich unreachable, crashes, …). Vanishes automatically once a cycle succeeds again.
 - 📊 **Now showing** page with the live preview, filename + EXIF capture date and a plain-language status, plus a **History** page (structured events, paginated, one-click clear) for troubleshooting.
 - 🛠️ **Remote restart / shutdown** of the Pi from the **Power** menu (top-right) — no SSH needed.
@@ -96,6 +97,7 @@ Open **`http://<your-host>.local/`** (or `http://<pi-ip>/`) on any device on you
 
 - 🧭 **Navigation** — a menu on the left on a computer, a tab bar at the bottom on a phone. Each section has its own address (`#photos`, `#schedule`…), so the browser's back button and reloads keep your place. Small markers in the menu flag what needs attention: a problem, unsaved changes, an available update.
 - 🎨 **Colour** and ⏻ **Power** (top-right, on every screen, next to the language) — pick the page's highlight colour (previewed instantly, kept with **Save**), or **Restart** / **Shut down** the frame, each with a confirmation.
+- 📏 **Space on the card** (bottom of the left menu; in *More* on a phone) — one bar for the whole SD card: system in grey, your photos in white, Immich copies in your highlight colour, free space empty, with sizes.
 - 💾 **Save / Discard bar** — settings are only applied when you hit **Save**; the bar says exactly which sections have unsaved changes, **Discard** puts everything back, and the browser warns you before closing the tab with pending changes.
 
 The sections:
@@ -103,11 +105,11 @@ The sections:
 1. 🏠 **Now showing** (landing page) — the photo currently on the frame, a clear *Working normally* / *Needs attention* status, the **Show another photo** button, when the next photo is due, and a summary (photos, schedule, software) with *Change* links. Technical timings sit under *Technical details*.
 
 2. 🖼️ **Photos** — first the question *Where do the photos come from?*:
-   - **Photos I send to the frame** — drag-and-drop or pick photos (JPG / PNG / WEBP / HEIC, max 50 MB each, auto-resized). The library is a grid: tap photos to select them, then **Download** (ZIP) or **Delete**. A bar shows how full the SD card is. Duplicates (same file name) are skipped.
+   - **Photos I send to the frame** — drag-and-drop or pick photos (JPG / PNG / WEBP / HEIC, max 50 MB each, auto-resized). The library is a grid: tap photos to select them, then **Download** (ZIP) or **Delete**. Duplicates (same file name) are skipped.
    - **An Immich album** — pick the **album**. The connection (Immich address + access key, with a built-in tutorial listing the 3 permissions `album.read`, `asset.read`, `asset.download`) is under *Connection to Immich*, opened automatically until it is set up.
 
      > 🔌 Album photos are listed through Immich's `POST /api/search/metadata` endpoint, which works on both the **v2.x** and **v3.x** server lines.
-   - **More options** — *Order of the photos* (round progress, unreadable photos skipped, **Start again from the beginning**) and, for Immich, *Copies kept on the frame* (size 1–10 GB, delete the copies).
+   - **More options** — *Order of the photos* (round progress, unreadable photos skipped, **Start again from the beginning**) and, for Immich, *Copies kept on the frame* (how much they take, and a button to delete them).
 
 3. 🖼️ **Frame & display** — *How is the frame hung on the wall?* (4 drawn pictograms: upright, sideways, and both upside-down) and *How should photos fill the frame?* (3 pictograms: fill the frame, square, whole photo). **More options**: the mode for photos in the other orientation, the bands colour, and *Colours and sharpness* (brightness / saturation / sharpness sliders with **Save and try on the frame**).
 

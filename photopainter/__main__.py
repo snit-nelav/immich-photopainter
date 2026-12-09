@@ -5,7 +5,7 @@ Flags:
   --force-asset <UUID>  pick this specific asset (skips the random rotation)
   --clear               send a clear screen and exit
   --ignore-schedule     bypass the active-hours and interval check
-  --purge-cache         purge LRU cache to its max_size_gb and exit
+  --purge-cache         evict cached copies if the SD card is low on space, and exit
 """
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ from photopainter.sources.base import Asset
 from photopainter.sources.immich import ImmichSource
 from photopainter.sources.local import LocalSource
 from photopainter.sources.cached import CachingSource
-from photopainter.cache import AssetCache, gb_to_bytes
+from photopainter.cache import AssetCache
 
 # Paths live on the persistent /var/lib volume so a reboot does NOT wipe the
 # refresh lock or the preview file (both /run and /tmp are tmpfs on Trixie).
@@ -94,7 +94,7 @@ def build_source(cfg: Config):
             album_id=icfg.album_id,
             timeout_seconds=icfg.timeout_seconds,
         )
-        cache = AssetCache(cfg.cache.path, gb_to_bytes(cfg.cache.max_size_gb))
+        cache = AssetCache(cfg.cache.path)
         return CachingSource(upstream, cache)
     raise NotImplementedError(f"source '{cfg.sources.active}' not implemented yet")
 
@@ -248,7 +248,7 @@ def cycle(cfg: Config, display: Display, force_asset: str | None = None) -> int:
         # Fallback: if all retries failed, draw from local cache directly.
         if rendered is None:
             log.warning("all %d attempts failed, falling back to local cache for the next picture", MAX_PROCESS_RETRIES)
-            cache = AssetCache(cfg.cache.path, gb_to_bytes(cfg.cache.max_size_gb))
+            cache = AssetCache(cfg.cache.path)
             cache_pool = [aid for aid in cache.list_ids() if aid not in attempted_ids]
             if not cache_pool:
                 log.error("no usable asset in cache either, giving up this cycle")
@@ -324,7 +324,7 @@ def cycle(cfg: Config, display: Display, force_asset: str | None = None) -> int:
 
 def purge_cache(cfg: Config) -> int:
     log = logging.getLogger("photopainter.purge")
-    cache = AssetCache(cfg.cache.path, gb_to_bytes(cfg.cache.max_size_gb))
+    cache = AssetCache(cfg.cache.path)
     before_count, before_size = cache.file_count(), cache.total_size()
     removed, freed = cache.purge_excess()
     log.info(

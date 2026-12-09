@@ -40,8 +40,10 @@ history:
   path: "/var/lib/photopainter/history.json"
 
 cache:
+  # Reduced copies of the Immich album photos (~200 KB each). No size to set:
+  # the whole album is kept, and copies are only evicted to keep 2 GB free
+  # on the SD card.
   path: "/var/cache/photopainter"
-  max_size_gb: 2.0               # 1.0 – 10.0
 
 logging:
   level: "INFO"

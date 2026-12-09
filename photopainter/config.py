@@ -102,14 +102,10 @@ class HistoryConfig(BaseModel):
 
 class CacheConfig(BaseModel):
     path: Path = Path("/var/cache/photopainter")
-    max_size_gb: float = 2.0
-
-    @field_validator("max_size_gb")
-    @classmethod
-    def validate_size(cls, v: float) -> float:
-        if not (1.0 <= v <= 10.0):
-            raise ValueError("max_size_gb must be between 1.0 and 10.0")
-        return float(v)
+    # Deprecated and ignored since 0.11.8: the cache keeps reduced copies of
+    # the whole album and only shrinks to keep the SD card from filling up
+    # (see cache.py). Kept so existing config files still validate.
+    max_size_gb: float | None = None
 
 
 class LoggingConfig(BaseModel):

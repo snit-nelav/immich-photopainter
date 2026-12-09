@@ -4,14 +4,16 @@ Behaviour:
   - list_assets(): call the upstream; on exception, fall back to listing assets
     currently in the local cache (so the frame keeps cycling even when Immich
     is unreachable).
-  - download(id): cache HIT returns the local bytes directly (no network);
-    cache MISS calls the upstream and stores the result on the way back.
+  - download(id): cache HIT returns the local copy directly (no network);
+    cache MISS downloads the original, turns it into a reduced neutral
+    "display copy" (image_processor.make_display_copy) and caches that.
 """
 from __future__ import annotations
 
 import logging
 
 from photopainter.cache import AssetCache
+from photopainter.image_processor import make_display_copy
 from photopainter.sources.base import Asset, PhotoSource
 
 logger = logging.getLogger(__name__)
@@ -42,6 +44,8 @@ class CachingSource:
         if self.fallback_used:
             raise RuntimeError(f"asset {asset_id} not in cache and upstream unreachable")
         logger.info("cache MISS %s, downloading from upstream", asset_id[:8])
-        data = self._upstream.download(asset_id)
+        original = self._upstream.download(asset_id)
+        data = make_display_copy(original)
+        logger.info("display copy %s: %d KB -> %d KB", asset_id[:8], len(original) // 1024, len(data) // 1024)
         self._cache.put(asset_id, data)
         return data
