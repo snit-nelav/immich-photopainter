@@ -190,7 +190,7 @@ def cycle(cfg: Config, display: Display, force_asset: str | None = None) -> int:
         write_last_status(LAST_STATUS_PATH, "", timings, "no_assets")
         return 2
     if not source.fallback_used:
-        rotation.set_total(len(images))
+        rotation.sync_pool([a.id for a in images])
 
     canvas_w, canvas_h = _canvas_size(cfg)
 

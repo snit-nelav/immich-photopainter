@@ -88,10 +88,21 @@ class Rotation:
         self.slot = slot
         self.path = path
 
-    def set_total(self, total: int) -> None:
-        """Remember the size of the current pool (shown as N/total in the UI)."""
+    def sync_pool(self, asset_ids: list[str]) -> None:
+        """Align the round with the current album / folder content.
+
+        Records the pool size (shown as N / total in the UI) and forgets the
+        photos that were removed from the source since they were shown or
+        skipped, so the "shown" counter only ever counts photos that still
+        exist. Photos added mid-round need nothing: they are simply not done
+        yet, so they are eligible in the current round.
+        """
+        pool = set(asset_ids)
         with _locked_state(self.path) as state:
-            _slot(state, self.slot)["total"] = total
+            slot = _slot(state, self.slot)
+            slot["total"] = len(pool)
+            slot["shown"] = [a for a in slot["shown"] if a in pool]
+            slot["skipped"] = [a for a in slot["skipped"] if a in pool]
 
     def pick(self, candidates: list[str], allow_new_round: bool = True) -> str:
         """Uniform random pick among the candidates not yet done this round.
