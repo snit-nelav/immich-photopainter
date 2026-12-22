@@ -30,8 +30,7 @@ const I18N = {
     "badge.unsaved": "Not saved",
     "badge.update": "New",
     "more.title": "More options",
-    "more.local": "Order of the photos",
-    "more.immich": "Order of the photos, copies kept on the frame",
+    "more.immich": "Copies kept on the frame",
     "more.looks": "Photos in the other direction, band colour, colours and sharpness",
 
     // Power menu (top right)
@@ -106,11 +105,10 @@ const I18N = {
     "local.delete_n": "Delete {n}",
     "local.download": "Download",
     "local.download_n": "Download {n}",
-    "disk.title": "Space on the card",
+    "disk.title": "SD card",
+    "disk.photos": "Photos",
+    "disk.free_short": "{free} free",
     "disk.system": "System",
-    "disk.local": "Your photos",
-    "disk.cache": "Immich copies",
-    "disk.free": "Free",
     "disk.of": "{free} free out of {total}",
     "disk.low": "The card is almost full.",
     "local.storage": "Space used on the frame",
@@ -131,14 +129,19 @@ const I18N = {
     "local.upload.reason.already_exists": "already on the frame",
     "local.upload.reason.save_failed": "could not be saved (memory full?)",
     "local.upload.reason.unknown": "rejected",
-    "rotation.title": "Order of the photos",
-    "rotation.intro": "Every photo is shown once, in random order, before any photo comes back.",
-    "rotation.progress": "Round {round}: {shown} of {total} photos shown so far.",
-    "rotation.progress_nototal": "Round {round}: {shown} photos shown so far.",
-    "rotation.skipped": " {n} unreadable photo(s) skipped.",
-    "rotation.reset": "Start again from the beginning",
-    "rotation.reset_confirm": "Start a new round? Every photo can be shown again, including recent ones.",
-    "rotation.reset_done": "A new round has started.",
+    "round.title": "Photo cycle",
+    "round.in": "{total} photos in {dur}",
+    "round.pending": "Known at the next change",
+    "round.never": "No active hours",
+    "round.aria": "{shown} of {total} photos shown",
+    "round.reset": "Start over",
+    "round.reset_short": "Restart",
+    "round.in_title": "All {total} photos take about {dur}",
+    "round.reset_confirm": "Start the cycle over? Every photo can be shown again, including recent ones.",
+    "round.dur.min": "{m}\u00a0min",
+    "round.dur.h": "{h}\u00a0h",
+    "round.dur.d": "{d}\u00a0d",
+    "round.dur.year": "over a year",
     "immich.title": "Connection to Immich",
     "immich.hint": "Server address and access key — set up once",
     "source.url": "Immich server address",
@@ -344,8 +347,7 @@ const I18N = {
     "badge.unsaved": "Non enregistré",
     "badge.update": "Nouveau",
     "more.title": "Plus d'options",
-    "more.local": "Ordre des photos",
-    "more.immich": "Ordre des photos, copies gardées sur le cadre",
+    "more.immich": "Copies gardées sur le cadre",
     "more.looks": "Photos dans l'autre sens, couleur des bandes, couleurs et netteté",
 
     "power.label": "Marche/arrêt",
@@ -417,11 +419,10 @@ const I18N = {
     "local.delete_n": "Supprimer {n}",
     "local.download": "Télécharger",
     "local.download_n": "Télécharger {n}",
-    "disk.title": "Place sur la carte",
+    "disk.title": "Carte SD",
+    "disk.photos": "Photos",
+    "disk.free_short": "{free} libres",
     "disk.system": "Système",
-    "disk.local": "Vos photos",
-    "disk.cache": "Copies Immich",
-    "disk.free": "Libre",
     "disk.of": "{free} libres sur {total}",
     "disk.low": "La carte est presque pleine.",
     "local.storage": "Espace utilisé sur le cadre",
@@ -442,14 +443,19 @@ const I18N = {
     "local.upload.reason.already_exists": "déjà sur le cadre",
     "local.upload.reason.save_failed": "enregistrement impossible (mémoire pleine ?)",
     "local.upload.reason.unknown": "refusée",
-    "rotation.title": "Ordre des photos",
-    "rotation.intro": "Chaque photo passe une fois, dans un ordre aléatoire, avant qu'une photo ne revienne.",
-    "rotation.progress": "Tour {round} : {shown} photos affichées sur {total} pour l'instant.",
-    "rotation.progress_nototal": "Tour {round} : {shown} photos affichées pour l'instant.",
-    "rotation.skipped": " {n} photo(s) illisible(s) ignorée(s).",
-    "rotation.reset": "Recommencer depuis le début",
-    "rotation.reset_confirm": "Commencer un nouveau tour ? Toutes les photos pourront de nouveau passer, y compris les plus récentes.",
-    "rotation.reset_done": "Un nouveau tour a commencé.",
+    "round.title": "Défilement",
+    "round.in": "{total} photos en {dur}",
+    "round.pending": "Connu au prochain changement",
+    "round.never": "Aucune heure active",
+    "round.aria": "{shown} photos affichées sur {total}",
+    "round.reset": "Repartir de zéro",
+    "round.reset_short": "Recommencer",
+    "round.in_title": "Les {total} photos passent en {dur} environ",
+    "round.reset_confirm": "Recommencer le défilement ? Toutes les photos pourront de nouveau passer, y compris les plus récentes.",
+    "round.dur.min": "{m}\u00a0min",
+    "round.dur.h": "{h}\u00a0h",
+    "round.dur.d": "{d}\u00a0j",
+    "round.dur.year": "plus d'un an",
     "immich.title": "Connexion à Immich",
     "immich.hint": "Adresse du serveur et clé d'accès — à régler une seule fois",
     "source.url": "Adresse du serveur Immich",
@@ -1058,6 +1064,7 @@ function markSaved() {
 }
 
 function updateDirty() {
+  renderRound();   // the cycle duration follows the schedule being edited
   const bar = $("#save-bar");
   const btn = $("#btn-save");
   const state = $("#save-state");
@@ -1360,22 +1367,106 @@ async function loadCacheInfo() {
   } catch (e) { $("#cache-info").textContent = "✗ " + e.message; }
 }
 
+// ----- "Photo cycle" (sidebar on desktop, "More" menu on phones) -----
+// Progress of the current round for the saved source, and how long the
+// photos take to go by with the schedule being edited (unsaved values too).
+let roundInfo = null;   // /api/rotation "current": {shown, skipped, total}
 async function loadRotation() {
-  try {
-    const r = await jget("/api/rotation");
-    for (const src of ["local", "immich"]) {
-      const el = document.querySelector(`[data-rotation-info="${src}"]`);
-      const st = r[src];
-      if (!el || !st) continue;
-      let txt = st.total
-        ? t("rotation.progress", { round: st.round, shown: st.shown, total: st.total })
-        : t("rotation.progress_nototal", { round: st.round, shown: st.shown });
-      if (st.skipped) txt += t("rotation.skipped", { n: st.skipped });
-      el.textContent = txt;
-    }
-  } catch (e) { /* non-blocking */ }
+  try { roundInfo = (await jget("/api/rotation")).current || null; } catch (e) { return; }
+  renderRound();
 }
 
+// Mirror of scheduler.should_refresh_now: from startMs, a change fires at the
+// first active moment, then every `interval` minutes while the hour is active
+// (an inactive hour is skipped to the next active one). Returns the minutes
+// covered by `count` photos (first change → end of the last photo's turn),
+// or null when no hour of the week is active.
+function cycleMinutes(count, intervalMin, hours, startMs) {
+  if (!count || !(intervalMin > 0)) return 0;
+  if (!hours.some(row => row.some(Boolean))) return null;
+  const HOUR = 3600e3, step = intervalMin * 60e3;
+  const active = ms => { const d = new Date(ms); return hours[(d.getDay() + 6) % 7][d.getHours()]; };
+  let tms = startMs, first = null;
+  for (let k = 0; k < count; k++) {
+    for (let guard = 0; !active(tms); guard++) {
+      if (guard > 200) return null;
+      // Next whole hour on the absolute clock: DST-safe (setMinutes(0) on the
+      // repeated autumn hour would jump back and loop).
+      tms = Math.floor(tms / HOUR) * HOUR + HOUR;
+    }
+    if (first === null) first = tms;
+    tms += step;
+  }
+  return (tms - first) / 60e3;
+}
+
+// Two units at most: "25 min", "3 h 25 min", "2 j 13 h", "45 j", "plus d'un an".
+function fmtDuration(min) {
+  if (min >= 365 * 1440) return t("round.dur.year");
+  if (min >= 30 * 1440) return t("round.dur.d", { d: Math.round(min / 1440) });
+  if (min >= 1440) {
+    const hTot = Math.round(min / 60), d = Math.floor(hTot / 24), h = hTot % 24;
+    return [t("round.dur.d", { d }), h ? t("round.dur.h", { h }) : ""].filter(Boolean).join(" ");
+  }
+  const m5 = min < 60 ? Math.max(5, Math.ceil(min / 5) * 5) : Math.round(min / 5) * 5;
+  const h = Math.floor(m5 / 60), m = m5 % 60;
+  return [h ? t("round.dur.h", { h }) : "", m ? t("round.dur.min", { m }) : ""].filter(Boolean).join(" ");
+}
+
+// Compact sidebar block shared by "Photo cycle" and "SD card":
+//   Title ............ value
+//   ▓▓▓▓░░░░░░░░░░░░░░  (thin bar)
+//   one short line                     [action]
+function sideBlock({ title, value, bar, barLabel, line, lineTitle, lineWarn, action }) {
+  return `<div class="side-head"><p class="side-title">${escapeHtml(title)}</p><p class="side-value">${escapeHtml(value || "")}</p></div>
+    <div class="side-bar${bar ? "" : " is-pending"}" role="img" aria-label="${escapeHtml(barLabel || "")}">${bar || ""}</div>
+    <div class="side-foot"><p class="side-line${lineWarn ? " is-warn" : ""}"${lineTitle ? ` title="${escapeHtml(lineTitle)}"` : ""}>${escapeHtml(line || "")}${lineTitle ? `<span class="sr-only"> — ${escapeHtml(lineTitle)}</span>` : ""}</p>${action || ""}</div>`;
+}
+
+function renderRound() {
+  const r = roundInfo;
+  const num = n => Number(n).toLocaleString(locale());
+  let html = "";
+  if (r && r.total == null) {
+    html = sideBlock({ title: t("round.title"), line: t("round.pending") });
+  } else if (r && r.total > 0) {
+    const total = r.total;
+    const done = Math.min(total, (r.shown || 0) + (r.skipped || 0));
+    const pct = done > 0 ? `max(${((done / total) * 100).toFixed(2)}%, 4px)` : "0";
+    // From the next change: last change + interval, or now if already due.
+    const last = lastStatus && lastStatus.timestamp ? new Date(lastStatus.timestamp).getTime() : 0;
+    const start = Math.max(Date.now(), last + currentInterval * 60e3);
+    const all = cycleMinutes(total, currentInterval, activeHours, start);
+    const vars = { shown: num(done), total: num(total) };
+    html = sideBlock({
+      title: t("round.title"),
+      value: `${num(done)} / ${num(total)}`,
+      bar: `<span class="side-seg round-done" style="width:${pct}"></span>`,
+      barLabel: t("round.aria", vars),
+      // Just the duration under the bar (full sentence on hover / for screen
+      // readers), so the restart pill gets the room.
+      line: all === null ? t("round.never") : fmtDuration(all),
+      lineTitle: all === null ? "" : t("round.in_title", { total: num(total), dur: fmtDuration(all) }),
+      lineWarn: all === null,
+      action: done > 0
+        ? `<button type="button" class="side-pill round-reset" title="${escapeHtml(t("round.reset"))}"><svg class="icon" aria-hidden="true"><use href="#i-restart"/></svg><span>${escapeHtml(t("round.reset_short"))}</span></button>`
+        : "",
+    });
+  }
+  // Called on every schedule edit and every 30 s: only touch the DOM when the
+  // content changed (keeps focus on the button, no flicker).
+  if (html === renderRound.last) return;
+  renderRound.last = html;
+  $$(".round-mount").forEach(m => { m.innerHTML = html; });
+}
+
+async function resetRound() {
+  if (!confirm(t("round.reset_confirm"))) return;
+  try {
+    await jpost("/api/rotation/reset", {});
+    await loadRotation();
+  } catch (e) { alert(errText(e)); }
+}
 
 function setSliderLabel(k, v) {
   $("#" + k + "-val").textContent = (+v).toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -1471,7 +1562,7 @@ function rerenderDynamicTexts() {
   if (updateVersions) renderVersionOptions();
   updateLocalActions();
   for (const k of ["brightness", "saturation", "sharpness"]) setSliderLabel(k, $("#" + k).value);
-  if (initialPatch) { loadCacheInfo(); loadRotation(); renderDisk(); }
+  if (initialPatch) { loadCacheInfo(); renderRound(); renderDisk(); }
   updateDirty();
 }
 
@@ -1570,22 +1661,23 @@ async function loadDisk() {
 }
 function renderDisk() {
   const d = diskInfo;
-  $$(".disk-mount").forEach(m => {
-    if (!d || !d.total) { m.innerHTML = ""; return; }
-    // Tiny but non-empty parts (a few MB on a 32 GB card) still get a visible
-    // sliver, otherwise the legend would describe something the bar doesn't show.
-    const pct = v => v > 0 ? `max(${((v / d.total) * 100).toFixed(2)}%, 5px)` : "0";
+  let html = "";
+  if (d && d.total) {
+    // Tiny but non-empty parts still get a visible sliver.
+    const pct = v => v > 0 ? `max(${((v / d.total) * 100).toFixed(2)}%, 4px)` : "0";
     const low = d.free / d.total < (1 - STORAGE_WARN_THRESHOLD);
-    const rows = [["system", d.system], ["local", d.local], ["cache", d.cache], ["free", d.free]];
-    m.innerHTML = `
-      <p class="disk-title">${escapeHtml(t("disk.title"))}</p>
-      <div class="disk-bar" role="img" aria-label="${escapeHtml(t("disk.of", { free: fmtBytes(d.free), total: fmtBytes(d.total) }))}">
-        <span class="disk-seg disk-system" style="width:${pct(d.system)}"></span><span class="disk-seg disk-local" style="width:${pct(d.local)}"></span><span class="disk-seg disk-cache" style="width:${pct(d.cache)}"></span>
-      </div>
-      <p class="disk-sum${low ? " is-warn" : ""}">${escapeHtml(low ? t("disk.low") + " " : "")}${escapeHtml(t("disk.of", { free: fmtBytes(d.free), total: fmtBytes(d.total) }))}</p>
-      <ul class="disk-legend">${rows.map(([k, v]) =>
-        `<li><span class="disk-key disk-${k}" aria-hidden="true"></span><span class="disk-name">${escapeHtml(t("disk." + k))}</span><span class="disk-val">${escapeHtml(fmtBytes(v))}</span></li>`).join("")}</ul>`;
-  });
+    // Two colours only: grey = not photos, accent = photos (yours + Immich copies).
+    const parts = [["system", d.system], ["photos", (d.local || 0) + (d.cache || 0)]];
+    html = sideBlock({
+      title: t("disk.title"),
+      value: t("disk.free_short", { free: fmtBytes(d.free) }),
+      bar: parts.map(([k, v]) => `<span class="side-seg disk-${k}" style="width:${pct(v)}" title="${escapeHtml(t("disk." + k) + " · " + fmtBytes(v))}"></span>`).join(""),
+      barLabel: t("disk.of", { free: fmtBytes(d.free), total: fmtBytes(d.total) }),
+      line: low ? t("disk.low") : "",
+      lineWarn: low,
+    });
+  }
+  $$(".disk-mount").forEach(m => { m.innerHTML = html; });
 }
 
 function toggleLocalSelectAll() {
@@ -2213,18 +2305,9 @@ $("#btn-cache-clear").onclick = async () => {
 
 $("#btn-reload-albums").onclick = () => loadAlbums();
 
-$$("[data-rotation-reset]").forEach(btn => {
-  btn.onclick = async () => {
-    if (!confirm(t("rotation.reset_confirm"))) return;
-    const src = btn.dataset.rotationReset;
-    const fb = document.querySelector(`[data-rotation-feedback="${src}"]`);
-    try {
-      await jpost("/api/rotation/reset", { source: src });
-      setFeedback(fb, t("rotation.reset_done"), "ok");
-      loadRotation();
-      setTimeout(() => { setFeedback(fb, ""); }, 5000);
-    } catch (e) { setFeedback(fb, errText(e), "error"); }
-  };
+// The cycle block is re-rendered often: one delegated handler for both mounts.
+document.addEventListener("click", e => {
+  if (e.target.closest(".round-reset")) resetRound();
 });
 
 $("#btn-cal-all").onclick = () => setAllCalendar(true);
@@ -2300,6 +2383,17 @@ function applyAccent(name) {
   currentAccent = name;
   document.documentElement.dataset.accent = name;
   $$('input[name="accent"]').forEach(r => { r.checked = r.value === name; });
+  updateFavicon();
+}
+
+// Favicon (designed with Codex): a frame holding a tiny landscape, drawn in
+// the chosen accent colour, so the browser tab matches the page.
+const FAVICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0b0b0b"/><rect x="12" y="14" width="40" height="36" rx="4" fill="none" stroke="ACCENT" stroke-width="4"/><circle cx="24" cy="26" r="4" fill="#ffffff"/><path d="M18 44 31 30 39 38 46 31V44Z" fill="ACCENT"/></svg>`;
+function updateFavicon() {
+  const link = document.getElementById("favicon");
+  const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
+  if (!link || !accent) return;
+  link.href = "data:image/svg+xml," + encodeURIComponent(FAVICON_SVG.replaceAll("ACCENT", accent));
 }
 $$('input[name="accent"]').forEach(r => r.addEventListener("change", () => {
   if (!r.checked) return;

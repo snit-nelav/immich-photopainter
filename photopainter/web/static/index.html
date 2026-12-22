@@ -6,6 +6,7 @@
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#000000">
   <title>photopainter</title>
+  <link rel="icon" id="favicon" type="image/svg+xml" href="/static/favicon.svg">
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
@@ -110,11 +111,13 @@
               <svg class="icon" aria-hidden="true"><use href="#i-history"/></svg>
               <span data-i18n="nav.history">History</span>
             </a>
+            <div class="round-mount round-in-menu"></div>
             <div class="disk-mount disk-in-menu"></div>
           </div>
         </div>
       </nav>
 
+      <div class="round-mount round-in-sidebar"></div>
       <div class="disk-mount disk-in-sidebar"></div>
       <p id="footer-version" class="sidebar-version">photopainter</p>
     </aside>
@@ -285,23 +288,6 @@
 
           </section>
 
-          <details class="more-options" id="adv-local">
-            <summary>
-              <span class="more-title" data-i18n="more.title">More options</span>
-              <span class="more-hint" data-i18n="more.local">Order of the photos</span>
-            </summary>
-            <div class="more-body">
-              <section class="sub" aria-labelledby="rot-local-title">
-                <h3 id="rot-local-title" class="sub-title" data-i18n="rotation.title">Order of the photos</h3>
-                <p class="help" data-i18n="rotation.intro">Every photo is shown once, in random order, before any photo comes back.</p>
-                <p class="stat" data-rotation-info="local">—</p>
-                <div class="actions">
-                  <button type="button" class="btn btn-secondary" data-rotation-reset="local" data-i18n="rotation.reset">Start again from the beginning</button>
-                </div>
-                <p class="feedback" data-rotation-feedback="local" role="status"></p>
-              </section>
-            </div>
-          </details>
         </div>
 
         <!-- Immich -->
@@ -353,19 +339,9 @@
           <details class="more-options" id="adv-immich">
             <summary>
               <span class="more-title" data-i18n="more.title">More options</span>
-              <span class="more-hint" data-i18n="more.immich">Order of the photos, copies kept on the frame</span>
+              <span class="more-hint" data-i18n="more.immich">Copies kept on the frame</span>
             </summary>
             <div class="more-body">
-              <section class="sub" aria-labelledby="rot-immich-title">
-                <h3 id="rot-immich-title" class="sub-title" data-i18n="rotation.title">Order of the photos</h3>
-                <p class="help" data-i18n="rotation.intro">Every photo is shown once, in random order, before any photo comes back.</p>
-                <p class="stat" data-rotation-info="immich">—</p>
-                <div class="actions">
-                  <button type="button" class="btn btn-secondary" data-rotation-reset="immich" data-i18n="rotation.reset">Start again from the beginning</button>
-                </div>
-                <p class="feedback" data-rotation-feedback="immich" role="status"></p>
-              </section>
-
               <section class="sub" aria-labelledby="cache-title">
                 <h3 id="cache-title" class="sub-title" data-i18n="cache.title">Copies kept on the frame</h3>
                 <p class="help" data-i18n="cache.intro">The frame keeps a light copy of every photo of the album, so it keeps working when Immich can't be reached. Nothing to set: copies only make room if the card gets full, and your photos sent to the frame always come first.</p>

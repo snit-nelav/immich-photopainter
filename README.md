@@ -19,13 +19,13 @@ Everything — album, refresh frequency, orientation, display mode, language —
 ## ✨ Features
 
 - 🗂️ **Two photo sources** — an **Immich** album on your LAN, or a **Local** library you upload through the web UI (drag-and-drop, JPG / PNG / WEBP / HEIC, auto-resized to fit the frame). Switch between them in one click; each source keeps its own state, no mixing.
-- 🎲 **Fair random rotation** refreshed every **5–60 min** (configurable). Every photo is shown **exactly once, in random order, before any photo comes back** — whatever the album size. The round's progress and a **Start again from the beginning** button are in *Photos → More options*; switching source or album restarts the rotation automatically.
+- 🎲 **Fair random rotation** refreshed every **5–60 min** (configurable). Every photo is shown **exactly once, in random order, before any photo comes back** — whatever the album size. A compact **Photo cycle** card in the menu shows how many photos have gone by (*176 / 574*), how long the whole set takes with your schedule (e.g. *13 d 13 h*, updated live while you edit the schedule) and a **Restart** button; switching source or album restarts the cycle automatically. Rounds are not numbered: only the current one matters.
 - 🔄 **Rotation 0° / 90° / 180° / 270°** — hang the frame portrait, landscape, upside-down… the canvas adapts.
 - 🎨 **Per-orientation display modes** — **fill** (crop to frame), **square** (1:1 centered), or **original** (full photo with bands). Bands color: white or black.
 - 🎚️ **Colours and sharpness** sliders (brightness / saturation / sharpness) with a **Save and try on the frame** button to iterate on the panel without leaving the UI.
 - 🗓️ **Weekly activity calendar (7×24)** — click any hour-cell to toggle it on/off, drag to switch a whole rectangle at once, click a day label to flip the whole row, click an hour label to flip the whole column. Silent slots cost nothing on e-paper.
 - 💾 **Automatic Immich cache, nothing to set** — the frame keeps a light copy of every album photo (orientation applied, HEIC converted, short side 800 px, no crop or colour change — ~200 KB instead of several MB), so it keeps cycling when Immich is offline. Copies only make room when the SD card gets full (2 GB always kept free), and photos sent to the frame always win over them. The Local source needs no cache (its photos already live on the Pi).
-- 📏 **Space on the card** at a glance (bottom of the menu): one bar showing system, your photos, Immich copies and free space.
+- 📏 **SD card** at a glance (bottom of the menu): free space and one thin bar — system in grey, photos (yours + Immich copies) in your highlight colour.
 - 🚨 **At-a-glance error badge** in the bottom-left corner of the photo: a wifi-off pictogram when the radio link is down, an alert-triangle for any other problem (Immich unreachable, crashes, …). Vanishes automatically once a cycle succeeds again.
 - 📊 **Now showing** page with the live preview, filename + EXIF capture date and a plain-language status, plus a **History** page (structured events, paginated, one-click clear) for troubleshooting.
 - 🛠️ **Remote restart / shutdown** of the Pi from the **Power** menu (top-right) — no SSH needed.
@@ -96,8 +96,8 @@ The install script takes care of everything (drivers, the [PWR_PIN patch](#-pitf
 Open **`http://<your-host>.local/`** (or `http://<pi-ip>/`) on any device on your LAN. The page is bilingual (🇬🇧 / 🇫🇷) and built for non-technical users: black background, large readable text, one main action per screen, and everything rarely needed tucked behind **More options**.
 
 - 🧭 **Navigation** — a menu on the left on a computer, a tab bar at the bottom on a phone. Each section has its own address (`#photos`, `#schedule`…), so the browser's back button and reloads keep your place. Small markers in the menu flag what needs attention: a problem, unsaved changes, an available update.
-- 🎨 **Colour** and ⏻ **Power** (top-right, on every screen, next to the language) — pick the page's highlight colour (previewed instantly, kept with **Save**), or **Restart** / **Shut down** the frame, each with a confirmation.
-- 📏 **Space on the card** (bottom of the left menu; in *More* on a phone) — one bar for the whole SD card: system in grey, your photos in white, Immich copies in your highlight colour, free space empty, with sizes.
+- 🎨 **Colour** and ⏻ **Power** (top-right, on every screen, next to the language) — pick the page's highlight colour (previewed instantly, kept with **Save**; the browser tab icon follows it), or **Restart** / **Shut down** the frame, each with a confirmation.
+- 🎲 **Photo cycle** and 📏 **SD card** — two small cards at the bottom of the left menu (in *More* on a phone). *Photo cycle*: photos already shown out of the total of the selected source, a thin progress bar, the time the whole set takes (estimated from the change interval and the active hours, live while you edit them; full sentence on hover) and a **Restart** pill. *SD card*: free space and a bar — system in grey, photos in your highlight colour (details on hover).
 - 💾 **Save / Discard bar** — settings are only applied when you hit **Save**; the bar says exactly which sections have unsaved changes, **Discard** puts everything back, and the browser warns you before closing the tab with pending changes.
 
 The sections:
@@ -109,7 +109,7 @@ The sections:
    - **An Immich album** — pick the **album**. The connection (Immich address + access key, with a built-in tutorial listing the 3 permissions `album.read`, `asset.read`, `asset.download`) is under *Connection to Immich*, opened automatically until it is set up.
 
      > 🔌 Album photos are listed through Immich's `POST /api/search/metadata` endpoint, which works on both the **v2.x** and **v3.x** server lines.
-   - **More options** — *Order of the photos* (round progress, unreadable photos skipped, **Start again from the beginning**) and, for Immich, *Copies kept on the frame* (how much they take, and a button to delete them).
+   - **More options** (Immich) — *Copies kept on the frame* (how much they take, and a button to delete them).
 
 3. 🖼️ **Frame & display** — *How is the frame hung on the wall?* (4 drawn pictograms: upright, sideways, and both upside-down) and *How should photos fill the frame?* (3 pictograms: fill the frame, square, whole photo). **More options**: the mode for photos in the other orientation, the bands colour, and *Colours and sharpness* (brightness / saturation / sharpness sliders with **Save and try on the frame**).
 

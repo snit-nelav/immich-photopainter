@@ -11,8 +11,11 @@ State lives in one JSON file, one slot per context:
     "local"                  the Local source
     "immich:<album_uuid>"    a given Immich album
 
-    {"slots": {"<slot>": {"round": 3, "shown": [ids], "skipped": [ids],
-                          "total": 531, "last": "<id>", "started_at": iso}}}
+    {"slots": {"<slot>": {"shown": [ids], "skipped": [ids], "total": 531,
+                          "last": "<id>", "started_at": iso}}}
+
+Rounds are not numbered: only the progress of the current round matters
+(a "round" key left by older versions is ignored and dropped).
 
 The cycle (cron) and the web UI (reset button, source/album switch) both
 write this file, so every read-modify-write holds an exclusive flock on a
@@ -45,9 +48,9 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
-def _empty_slot(round_no: int = 1) -> dict:
-    return {"round": round_no, "shown": [], "skipped": [], "total": None,
-            "last": None, "started_at": _now()}
+def _empty_slot(total: int | None = None, last: str | None = None) -> dict:
+    return {"shown": [], "skipped": [], "total": total,
+            "last": last, "started_at": _now()}
 
 
 @contextlib.contextmanager
@@ -79,7 +82,7 @@ def _slot(state: dict, key: str) -> dict:
         state["slots"][key] = slot
     slot.setdefault("shown", [])
     slot.setdefault("skipped", [])
-    slot.setdefault("round", 1)
+    slot.pop("round", None)
     return slot
 
 
@@ -124,12 +127,8 @@ class Rotation:
             if not allow_new_round:
                 return random.choice(candidates)
             last = slot.get("last")
-            new = _empty_slot(slot["round"] + 1)
-            new["total"] = slot.get("total")
-            new["last"] = last
-            state["slots"][self.slot] = new
-            logger.info("rotation: slot %s round %d complete, starting round %d",
-                        self.slot, slot["round"], new["round"])
+            state["slots"][self.slot] = _empty_slot(slot.get("total"), last)
+            logger.info("rotation: slot %s round complete, starting a new one", self.slot)
             pool = [c for c in candidates if c != last] or candidates
             return random.choice(pool)
 
@@ -155,9 +154,8 @@ def status(slot: str, path: Path = DEFAULT_PATH) -> dict:
     with _locked_state(path) as state:
         s = state["slots"].get(slot)
         if not isinstance(s, dict):
-            return {"round": 1, "shown": 0, "skipped": 0, "total": None, "started_at": None}
+            return {"shown": 0, "skipped": 0, "total": None, "started_at": None}
         return {
-            "round": s.get("round", 1),
             "shown": len(s.get("shown", [])),
             "skipped": len(s.get("skipped", [])),
             "total": s.get("total"),
@@ -166,13 +164,14 @@ def status(slot: str, path: Path = DEFAULT_PATH) -> dict:
 
 
 def reset(slot: str | None = None, path: Path = DEFAULT_PATH) -> None:
-    """Start a fresh round 1 for one slot, or for every slot when slot is None."""
+    """Start a fresh round for one slot, or for every slot when slot is None.
+
+    The known pool size is kept, so the UI can still show "0 of N" right
+    after a reset instead of an unknown total until the next cycle.
+    """
     with _locked_state(path) as state:
-        if slot is None:
-            state["slots"] = {}
-        else:
-            old = state["slots"].get(slot)
-            new = _empty_slot()
-            if isinstance(old, dict):
-                new["total"] = old.get("total")
-            state["slots"][slot] = new
+        keys = list(state["slots"]) if slot is None else [slot]
+        for key in keys:
+            old = state["slots"].get(key)
+            total = old.get("total") if isinstance(old, dict) else None
+            state["slots"][key] = _empty_slot(total)

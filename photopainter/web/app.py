@@ -570,20 +570,24 @@ def create_app() -> Flask:
 
     @app.get("/api/rotation")
     def get_rotation():
-        """Round progress for the Local slot and the configured Immich album."""
+        """Round progress of the saved source (the sidebar block), plus each
+        source's own slot. "current" follows sources.active as saved."""
         cfg = load_config(CONFIG_PATH)
-        return jsonify({
+        per_source = {
             "local": rotation.status(rotation.slot_key("local")),
             "immich": rotation.status(rotation.slot_key("immich", cfg.sources.immich.album_id)),
-        })
+        }
+        return jsonify({**per_source, "active": cfg.sources.active,
+                        "current": per_source.get(cfg.sources.active)})
 
     @app.post("/api/rotation/reset")
     def reset_rotation():
-        """Restart the rotation (round 1, nothing shown) for one source tab."""
-        source = (request.get_json(silent=True) or {}).get("source")
+        """Restart the round (nothing shown yet) for one source; defaults to
+        the saved active source."""
+        cfg = load_config(CONFIG_PATH)
+        source = (request.get_json(silent=True) or {}).get("source") or cfg.sources.active
         if source not in ("local", "immich"):
             return jsonify({"error": "source must be 'local' or 'immich'"}), 400
-        cfg = load_config(CONFIG_PATH)
         rotation.reset(rotation.slot_key(source, cfg.sources.immich.album_id))
         events_log.log_event("INFO", "rotation_reset", reason="manual", source=source)
         return jsonify({"status": "ok"})
