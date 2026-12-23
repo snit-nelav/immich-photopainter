@@ -284,6 +284,21 @@ def create_app() -> Flask:
 
         return jsonify({"status": "ok", "refresh": category, "pid": triggered_pid, "trigger_error": trigger_error})
 
+    @app.post("/api/pause")
+    def set_pause():
+        """Vacation mode on/off, applied at once (no Save bar): only
+        scheduling.paused changes, so unsaved edits in the page are untouched."""
+        body = request.get_json(silent=True) or {}
+        paused = body.get("paused")
+        if not isinstance(paused, bool):
+            return jsonify({"error": "paused must be true or false"}), 400
+        cfg = load_config(CONFIG_PATH)
+        if cfg.scheduling.paused != paused:
+            cfg.scheduling.paused = paused
+            dump_config(cfg, CONFIG_PATH)
+            events_log.log_event("INFO", "vacation_on" if paused else "vacation_off")
+        return jsonify({"status": "ok", "paused": paused})
+
     @app.get("/api/sources")
     def list_sources():
         return jsonify({

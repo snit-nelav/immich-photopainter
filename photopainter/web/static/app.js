@@ -35,6 +35,17 @@ const I18N = {
 
     // Power menu (top right)
     "power.label": "Power",
+    "options.label": "Options",
+    "options.save_note": "Language and colour are kept when you click Save. Vacation mode applies at once.",
+    "vacation.label": "Vacation mode",
+    "vacation.hint": "When on, the photo no longer changes and stays on the frame.",
+    "vacation.banner_title": "Vacation mode is on",
+    "vacation.banner_text": "The photo no longer changes: the one on the frame stays until you resume. “Show another photo now” still works.",
+    "vacation.resume": "Resume the photo changes",
+    "vacation.on_fb": "Vacation mode on: the photo will no longer change.",
+    "vacation.off_fb": "Photo changes resumed.",
+    "summary.paused": "paused (vacation mode)",
+    "round.paused": "Paused",
     "maintenance.help": "The last photo stays on screen in both cases.",
     "maintenance.reboot": "Restart the frame",
     "maintenance.reboot_desc": "If something seems stuck. About 1 minute.",
@@ -351,6 +362,17 @@ const I18N = {
     "more.looks": "Photos dans l'autre sens, couleur des bandes, couleurs et netteté",
 
     "power.label": "Marche/arrêt",
+    "options.label": "Options",
+    "options.save_note": "La langue et la couleur sont conservées quand vous cliquez sur Enregistrer. Le mode vacances s'applique tout de suite.",
+    "vacation.label": "Mode vacances",
+    "vacation.hint": "Activé, la photo ne change plus et reste affichée sur le cadre.",
+    "vacation.banner_title": "Mode vacances activé",
+    "vacation.banner_text": "La photo ne change plus : celle du cadre reste affichée jusqu'à la reprise. « Afficher une autre photo maintenant » fonctionne toujours.",
+    "vacation.resume": "Reprendre le défilement",
+    "vacation.on_fb": "Mode vacances activé : la photo ne changera plus.",
+    "vacation.off_fb": "Défilement des photos repris.",
+    "summary.paused": "en pause (mode vacances)",
+    "round.paused": "En pause",
     "maintenance.help": "La dernière photo reste affichée dans les deux cas.",
     "maintenance.reboot": "Redémarrer le cadre",
     "maintenance.reboot_desc": "Si quelque chose semble bloqué. Environ 1 minute.",
@@ -648,6 +670,7 @@ let lastStatus = null;        // last /api/status payload
 let lastUpdate = null;        // last /api/update payload
 let updateBusy = false;       // true while a check/apply poll loop runs
 let allowUnload = false;      // set before a programmatic reload
+let vacation = false;         // scheduling.paused as saved on the frame
 
 const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -828,7 +851,7 @@ function renderStatus(s) {
   }
 
   $("#status-tech").innerHTML = techBlock;
-  if (s.timestamp && currentInterval) {
+  if (s.timestamp && currentInterval && !vacation) {
     const nextAt = new Date(new Date(s.timestamp).getTime() + currentInterval * 60 * 1000);
     if (nextAt > new Date()) next.textContent = t("next.refresh", { date: fmtTime(nextAt.toISOString()), interval: currentInterval });
   }
@@ -895,8 +918,8 @@ function renderSummary() {
   const when = preset === "all" ? t("summary.all_hours") : preset === "day" ? t("summary.day_hours")
     : on === 0 ? t("summary.no_hours") : t("summary.some_hours", { n: on });
   const sched = $("#sum-schedule");
-  sched.textContent = t("summary.every", { n: currentInterval }) + ", " + when;
-  sched.classList.toggle("is-error", on === 0);
+  sched.textContent = vacation ? t("summary.paused") : t("summary.every", { n: currentInterval }) + ", " + when;
+  sched.classList.toggle("is-error", vacation || on === 0);
 
   const sw = $("#sum-software");
   const u = lastUpdate;
@@ -1445,9 +1468,9 @@ function renderRound() {
       barLabel: t("round.aria", vars),
       // Just the duration under the bar (full sentence on hover / for screen
       // readers), so the restart pill gets the room.
-      line: all === null ? t("round.never") : fmtDuration(all),
-      lineTitle: all === null ? "" : t("round.in_title", { total: num(total), dur: fmtDuration(all) }),
-      lineWarn: all === null,
+      line: vacation ? t("round.paused") : all === null ? t("round.never") : fmtDuration(all),
+      lineTitle: vacation || all === null ? "" : t("round.in_title", { total: num(total), dur: fmtDuration(all) }),
+      lineWarn: vacation || all === null,
       action: done > 0
         ? `<button type="button" class="side-pill round-reset" title="${escapeHtml(t("round.reset"))}"><svg class="icon" aria-hidden="true"><use href="#i-restart"/></svg><span>${escapeHtml(t("round.reset_short"))}</span></button>`
         : "",
@@ -1525,6 +1548,10 @@ function applyConfig(cfg) {
     sl.oninput = e => { setSliderLabel(k, e.target.value); updateDirty(); };
   }
 
+
+  // Vacation mode is saved on its own (POST /api/pause), never by Save.
+  vacation = !!sch.paused;
+  renderVacation();
 
   // Nightly auto-update toggle (defaults to on when the key is missing).
   $("#updates-auto").checked = up.auto !== false;
@@ -2321,9 +2348,42 @@ $$('input[name="hours-preset"]').forEach(r => r.addEventListener("change", () =>
   syncPresetUI(false);
 }));
 
+// ----- Vacation mode: applied at once, independent of the Save bar -----
+function renderVacation() {
+  $("#btn-vacation").setAttribute("aria-checked", String(vacation));
+  // Visible on the closed Options button too: the frame is frozen on purpose.
+  $("#btn-options").classList.toggle("is-vacation", vacation);
+  $("#options-flag").hidden = !vacation;
+  $("#vacation-banner").hidden = !vacation;
+  renderStatus(lastStatus);
+  renderSummary();
+  renderRound();
+}
+async function setVacation(on) {
+  const btn = $("#btn-vacation"), resume = $("#btn-vacation-resume");
+  const fb = $("#reboot-feedback");
+  btn.disabled = resume.disabled = true;
+  try {
+    const r = await jpost("/api/pause", { paused: on });
+    vacation = !!r.paused;
+    // Keep Discard from bringing back the old state.
+    if (savedConfig && savedConfig.scheduling) savedConfig.scheduling.paused = vacation;
+    renderVacation();
+    setFeedback(fb, t(vacation ? "vacation.on_fb" : "vacation.off_fb"), "ok");
+    clearTimeout(setVacation.timer);
+    setVacation.timer = setTimeout(() => setFeedback(fb, ""), 5000);
+  } catch (e) {
+    setFeedback(fb, errText(e), "error");
+  } finally {
+    btn.disabled = resume.disabled = false;
+  }
+}
+$("#btn-vacation").onclick = () => setVacation(!vacation);
+$("#btn-vacation-resume").onclick = () => setVacation(false);
+
 // ----- Popover menus: power (top right) and "More" (phone tab bar) -----
 function closePopovers(except) {
-  [["#btn-power", "#power-menu"], ["#btn-nav-more", "#more-menu"], ["#btn-accent", "#accent-menu"]].forEach(([b, m]) => {
+  [["#btn-power", "#power-menu"], ["#btn-nav-more", "#more-menu"], ["#btn-options", "#options-menu"]].forEach(([b, m]) => {
     if (m === except) return;
     $(m).hidden = true;
     $(b).setAttribute("aria-expanded", "false");
@@ -2338,16 +2398,16 @@ function togglePopover(btnSel, menuSel) {
   if (open) { const first = menu.querySelector("button, a"); if (first) first.focus(); }
 }
 $("#btn-power").onclick = (e) => { e.stopPropagation(); togglePopover("#btn-power", "#power-menu"); };
-$("#btn-accent").onclick = (e) => { e.stopPropagation(); togglePopover("#btn-accent", "#accent-menu"); };
+$("#btn-options").onclick = (e) => { e.stopPropagation(); togglePopover("#btn-options", "#options-menu"); };
 $("#btn-nav-more").onclick = (e) => { e.stopPropagation(); togglePopover("#btn-nav-more", "#more-menu"); };
 document.addEventListener("click", (e) => {
   if (!e.target.closest(".popover")) closePopovers();
 });
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
-  const wasPower = !$("#power-menu").hidden, wasMore = !$("#more-menu").hidden, wasAccent = !$("#accent-menu").hidden;
+  const wasPower = !$("#power-menu").hidden, wasMore = !$("#more-menu").hidden, wasOptions = !$("#options-menu").hidden;
   closePopovers();
-  if (wasAccent) $("#btn-accent").focus();
+  if (wasOptions) $("#btn-options").focus();
   else if (wasPower) $("#btn-power").focus();
   else if (wasMore) $("#btn-nav-more").focus();
 });

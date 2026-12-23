@@ -34,6 +34,8 @@
     <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
     <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
     <symbol id="i-allday" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M3.5 7H13M18 7h2.5M3.5 17H7M12 17h8.5"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="9.5" cy="17" r="2.5"/></symbol>
+    <symbol id="i-vacation" viewBox="0 0 24 24"><rect x="3" y="7.5" width="18" height="12.5" rx="1.5"/><path d="M9 7.5V4.5h6v3M8 7.5V20M16 7.5V20"/></symbol>
     <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 9.3h18M3 14.6h18M9 4v16M15 4v16"/></symbol>
     <!-- Orientation pictograms: the frame as it hangs. The filled tab marks the
          same physical edge of the frame in every drawing. Styles are attributes
@@ -122,23 +124,37 @@
       <p id="footer-version" class="sidebar-version">photopainter</p>
     </aside>
 
-    <!-- Persistent top-right controls: language + power, on every view -->
+    <!-- Persistent top-right controls on every view: Options (vacation mode,
+         language, colour) + Power -->
     <div class="top-actions">
-      <label class="lang-switch">
-        <span class="sr-only" data-i18n="language">Language</span>
-        <select id="lang-select">
-          <option value="en">English</option>
-          <option value="fr">Français</option>
-        </select>
-      </label>
-      <div class="accent-picker">
-        <button id="btn-accent" type="button" class="btn btn-secondary btn-accent" aria-expanded="false" aria-controls="accent-menu">
-          <span class="accent-dot" aria-hidden="true"></span>
-          <span class="accent-label" data-i18n="accent.label">Colour</span>
+      <div class="options">
+        <button id="btn-options" type="button" class="btn btn-secondary btn-options" aria-expanded="false" aria-controls="options-menu">
+          <svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg>
+          <span class="options-label" data-i18n="options.label">Options</span>
+          <span id="options-flag" class="options-flag" hidden>
+            <svg class="icon" aria-hidden="true"><use href="#i-vacation"/></svg>
+            <span class="sr-only" data-i18n="vacation.banner_title">Vacation mode is on</span>
+          </span>
         </button>
-        <div id="accent-menu" class="popover accent-menu" hidden>
-          <p class="popover-help" data-i18n="accent.help">Colour of the buttons and selections on this page. Click Save to keep it.</p>
-          <div class="accent-swatches" role="radiogroup" aria-label="Colour">
+        <div id="options-menu" class="popover options-menu" hidden>
+          <div class="opt-section">
+            <!-- Vacation mode: stops the scheduled photo changes at once (no Save) -->
+            <button id="btn-vacation" type="button" class="opt-switch" role="switch" aria-checked="false">
+              <svg class="icon" aria-hidden="true"><use href="#i-vacation"/></svg>
+              <span class="opt-switch-text"><span class="menu-title" data-i18n="vacation.label">Vacation mode</span><span class="menu-desc" data-i18n="vacation.hint">When on, the photo no longer changes and stays on the frame.</span></span>
+              <span class="vacation-track" aria-hidden="true"><span class="vacation-knob"></span></span>
+            </button>
+          </div>
+          <div class="opt-section">
+            <label class="opt-label" for="lang-select" data-i18n="language">Language</label>
+            <select id="lang-select">
+              <option value="en">English</option>
+              <option value="fr">Français</option>
+            </select>
+          </div>
+          <div class="opt-section">
+            <p id="accent-title" class="opt-label" data-i18n="accent.label">Colour</p>
+          <div class="accent-swatches" role="radiogroup" aria-labelledby="accent-title">
           <label class="accent-swatch"><input type="radio" name="accent" value="lime"><span class="accent-swatch-dot" aria-hidden="true"></span><span class="accent-swatch-name" data-i18n="accent.lime">Lime</span></label>
           <label class="accent-swatch"><input type="radio" name="accent" value="mint"><span class="accent-swatch-dot" aria-hidden="true"></span><span class="accent-swatch-name" data-i18n="accent.mint">Mint</span></label>
           <label class="accent-swatch"><input type="radio" name="accent" value="teal"><span class="accent-swatch-dot" aria-hidden="true"></span><span class="accent-swatch-name" data-i18n="accent.teal">Teal</span></label>
@@ -150,6 +166,8 @@
           <label class="accent-swatch"><input type="radio" name="accent" value="orange"><span class="accent-swatch-dot" aria-hidden="true"></span><span class="accent-swatch-name" data-i18n="accent.orange">Orange</span></label>
           <label class="accent-swatch"><input type="radio" name="accent" value="yellow"><span class="accent-swatch-dot" aria-hidden="true"></span><span class="accent-swatch-name" data-i18n="accent.yellow">Yellow</span></label>
           </div>
+          </div>
+          <p class="popover-help opt-note" data-i18n="options.save_note">Language and colour are kept when you click Save. Vacation mode applies at once.</p>
         </div>
       </div>
       <div class="power">
@@ -187,6 +205,17 @@
           </figure>
 
           <div class="now-info">
+            <div id="vacation-banner" class="vacation-banner" role="status" hidden>
+              <p class="vacation-banner-title">
+                <svg class="icon" aria-hidden="true"><use href="#i-vacation"/></svg>
+                <span data-i18n="vacation.banner_title">Vacation mode is on</span>
+              </p>
+              <p class="vacation-banner-text" data-i18n="vacation.banner_text">The photo no longer changes: the one on the frame stays until you resume.</p>
+              <button id="btn-vacation-resume" type="button" class="btn btn-primary">
+                <svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>
+                <span data-i18n="vacation.resume">Resume the photo changes</span>
+              </button>
+            </div>
             <div id="status-body" class="status-body" aria-live="polite"></div>
             <div class="actions">
               <button id="btn-refresh" type="button" class="btn btn-primary btn-wide">

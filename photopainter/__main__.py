@@ -380,6 +380,9 @@ def main(argv: list[str] | None = None) -> int:
             return 0
 
         if not args.ignore_schedule and not args.force_asset:
+            if cfg.scheduling.paused:
+                log.info("skip: vacation mode (photo changes paused)")
+                return 0
             do_refresh, reason = should_refresh_now(
                 datetime.now(timezone.utc),
                 cfg.scheduling.active_hours,

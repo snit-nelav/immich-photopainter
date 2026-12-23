@@ -34,6 +34,7 @@ scheduling:
   # calendar — it gets serialized back into this file on save.
   # Legacy "pause_enabled / pause_start_hour / pause_end_hour" fields are
   # auto-migrated to active_hours on first load.
+  paused: false                  # vacation mode: true = keep the current photo, no scheduled change
 
 history:
   max_size: 20

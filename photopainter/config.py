@@ -79,6 +79,11 @@ class SchedulingConfig(BaseModel):
     # 7 rows (Monday .. Sunday, ISO weekday 0-6) × 24 columns (hour 0-23).
     # Cell value True = the refresh runs during that hour, False = silent.
     active_hours: list[list[bool]] = Field(default_factory=_default_active_hours)
+    # Vacation mode: the scheduled photo changes stop and the current photo
+    # stays on the panel until it is switched off. Manual "show another
+    # photo" and redraws still work. Toggled instantly from the web UI
+    # (POST /api/pause), not through the Save bar.
+    paused: bool = False
 
     @field_validator("refresh_interval_minutes")
     @classmethod
