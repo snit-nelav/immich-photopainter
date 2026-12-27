@@ -105,6 +105,7 @@ def has_alert_since_last_ok(path: Path = DEFAULT_PATH) -> bool:
         "immich_retry",
         "immich_giveup",
         "upstream_unreachable_cache_fallback",
+        "wifi_reconnect",
     }
     for e in after:
         if e.get("msg") in WIFI_EVENTS:

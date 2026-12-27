@@ -93,7 +93,10 @@ class ImmichSource:
 
     def _fetch_original(self, asset_id: str) -> bytes:
         url = f"{self.base_url}/api/assets/{asset_id}/original"
-        r = self._session.get(url, timeout=self.timeout)
+        # A weak Wi-Fi link (~6 Mb/s, stalls) plus a several-MB original can
+        # go quiet for more than the listing timeout: give the download a
+        # longer read timeout, but keep a short connect timeout.
+        r = self._session.get(url, timeout=(min(self.timeout, 15), max(self.timeout, 90)))
         if r.status_code != 200:
             raise ImmichError(f"download {asset_id} -> {r.status_code}: {r.text[:200]}")
         return r.content

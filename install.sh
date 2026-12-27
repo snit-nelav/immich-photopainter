@@ -17,6 +17,13 @@ if [[ $EUID -ne 0 ]]; then
     exit 1
 fi
 
+# Run as root without sudo (systemd-run, a root shell…), SUDO_USER is empty
+# and everything would be installed for root: files, web service, crontab.
+if [[ "$USER_NAME" == "root" ]]; then
+    echo "Run it with sudo from the frame's user (sudo ./install.sh), or set SUDO_USER=<user>." >&2
+    exit 1
+fi
+
 echo "==> Installing photopainter as user '$USER_NAME' from $REPO_DIR"
 
 # --- 0. SD sanity check (warning only) ---
@@ -77,6 +84,8 @@ install -m 0755 "$REPO_DIR/refresh.sh" /opt/photopainter/refresh.sh
 # runs (during an update) is safe.
 install -o root -g root -m 0755 "$REPO_DIR/update.sh" /usr/local/sbin/photopainter-update
 rm -f /opt/photopainter/update.sh
+# Wi-Fi watchdog (step 13), root-owned for the same reason.
+install -o root -g root -m 0755 "$REPO_DIR/netwatch.sh" /usr/local/sbin/photopainter-netwatch
 cp "$REPO_DIR/config.yaml.example" /opt/photopainter/
 chown -R "$USER_NAME:$USER_NAME" /opt/photopainter
 
@@ -173,7 +182,45 @@ EOF
 chmod 0440 /etc/sudoers.d/011-photopainter-update
 visudo -c -f /etc/sudoers.d/011-photopainter-update >/dev/null
 
-# --- 13. (Re)start: restart, not start, so a re-run loads the new code ---
+# --- 13. Wi-Fi robustness: no power save, watchdog, persistent journal ---
+# A frame hung far from the router sits around -75..-80 dBm. The Pi Zero 2 W
+# Wi-Fi power save then causes drops and stalls (SSH, web UI, Immich), so it
+# is turned off for every Wi-Fi network (2 = disable). A few tens of mA, on
+# mains power. Applied now too, without dropping the link.
+if [[ -d /etc/NetworkManager/conf.d ]]; then
+    cat > /etc/NetworkManager/conf.d/photopainter-wifi-powersave-off.conf <<EOF
+# photopainter: Wi-Fi power save causes drops on a weak signal (install.sh step 13)
+[connection]
+wifi.powersave = 2
+EOF
+fi
+if [[ -x /usr/sbin/iwconfig ]]; then /usr/sbin/iwconfig wlan0 power off 2>/dev/null || true; fi
+if command -v iw >/dev/null; then iw dev wlan0 set power_save off 2>/dev/null || true; fi
+
+# Watchdog: if the router or DNS stops answering for ~10 min while the Pi
+# still looks connected, restart the Wi-Fi radio (max once / 15 min).
+cat > /etc/cron.d/photopainter-netwatch <<EOF
+# photopainter: Wi-Fi watchdog, see /usr/local/sbin/photopainter-netwatch
+*/5 * * * * root /usr/local/sbin/photopainter-netwatch >/dev/null 2>&1
+EOF
+chmod 0644 /etc/cron.d/photopainter-netwatch
+
+# Raspberry Pi OS keeps the system journal in RAM only, so the Wi-Fi drops
+# that led to a reboot were lost with it. Keep it on the SD card, capped at
+# 50 MB to spare the card.
+mkdir -p /etc/systemd/journald.conf.d
+cat > /etc/systemd/journald.conf.d/50-photopainter-persistent.conf <<EOF
+# photopainter: keep the journal across reboots for diagnosis (install.sh step 13)
+[Journal]
+Storage=persistent
+SystemMaxUse=50M
+EOF
+mkdir -p /var/log/journal
+systemctl restart systemd-journald || true
+# A restart alone keeps writing to /run until the next boot: move it now.
+journalctl --flush || true
+
+# --- 14. (Re)start: restart, not start, so a re-run loads the new code ---
 systemctl restart photopainter-web.service
 sleep 2
 
