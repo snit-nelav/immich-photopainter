@@ -115,12 +115,14 @@ sed "s/^User=.*/User=$USER_NAME/; s/^Group=.*/Group=$USER_NAME/" \
 systemctl daemon-reload
 systemctl enable photopainter-web.service
 
-# --- 8. Crontab (5-min ticks all day, nightly cache purge, refresh at boot) ---
-# Cron fires every 5 min around the clock; the Python scheduler decides
+# --- 8. Crontab (1-min ticks all day, nightly cache purge, refresh at boot) ---
+# Cron fires every minute around the clock (so a photo changes at most a
+# minute late; a "too early" tick costs ~0.3 s, see photopainter/quick.py);
+# the Python scheduler decides
 # whether to actually refresh based on the user's 7×24 activity calendar
 # and the configured interval. Hard-coding hours here would override the
 # UI calendar, so we don't.
-CRON_REFRESH='*/5 * * * * /opt/photopainter/refresh.sh >> /var/log/photopainter/cron.log 2>&1'
+CRON_REFRESH='* * * * * /opt/photopainter/refresh.sh >> /var/log/photopainter/cron.log 2>&1'
 CRON_PURGE='0 0 * * * cd /opt/photopainter && /usr/bin/python3 -m photopainter --purge-cache >> /var/log/photopainter/cron.log 2>&1'
 CRON_BOOT='@reboot sleep 30 && /opt/photopainter/refresh.sh --ignore-schedule >> /var/log/photopainter/cron.log 2>&1'
 # `crontab -l` fails when no crontab exists and `grep -v` exits 1 when it

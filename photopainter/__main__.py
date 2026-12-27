@@ -20,6 +20,20 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+# Every-minute cron tick with no flag: decide "too early" before importing
+# the heavy modules below (~2.7 s CPU on a Pi Zero 2 W vs ~0.3 s). See
+# photopainter/quick.py; it can only skip, never trigger a refresh.
+if __name__ == "__main__" and len(sys.argv) == 1:
+    from photopainter.quick import quick_skip
+    _reason = quick_skip(
+        Path(os.environ.get("PHOTOPAINTER_CONFIG", "/etc/photopainter/config.yaml")),
+        Path("/var/lib/photopainter/last_status.json"),
+    )
+    if _reason:
+        print(f"{datetime.now():%Y-%m-%d %H:%M:%S},000 INFO photopainter.main: skip: {_reason}",
+              file=sys.stderr)
+        sys.exit(0)
+
 from photopainter.config import load_config, Config
 from photopainter import events_log
 from photopainter.events_log import log_event

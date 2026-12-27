@@ -926,8 +926,8 @@ function renderStatus(s) {
 
   $("#status-tech").innerHTML = techBlock;
   if (s.timestamp && currentInterval && !vacation) {
-    const nextAt = new Date(new Date(s.timestamp).getTime() + currentInterval * 60 * 1000);
-    if (nextAt > new Date()) next.textContent = t("next.refresh", { date: fmtTime(nextAt.toISOString()), interval: currentInterval });
+    const nextAt = nextPhotoAt(s.timestamp);
+    if (nextAt && nextAt > new Date()) next.textContent = t("next.refresh", { date: fmtTime(nextAt.toISOString()), interval: currentInterval });
   }
   renderBadges();
 }
@@ -1478,6 +1478,26 @@ async function loadRotation() {
 // (an inactive hour is skipped to the next active one). Returns the minutes
 // covered by `count` photos (first change → end of the last photo's turn),
 // or null when no hour of the week is active.
+// When the next photo should show up, as the frame will actually do it:
+// cron ticks every minute, the scheduler fires once (interval - 60 s) has
+// elapsed since the last photo (scheduler.SCHEDULER_TOLERANCE_SECONDS), only
+// in an active hour, and drawing takes about a minute. Uses the settings
+// saved on the frame, not unsaved edits.
+function nextPhotoAt(tsIso) {
+  const MIN = 60e3, HOUR = 3600e3;
+  const sch = (savedConfig && savedConfig.scheduling) || {};
+  const interval = sch.refresh_interval_minutes || currentInterval;
+  const hours = sch.active_hours || activeHours;
+  if (!interval || !hours || !hours.some(row => row.some(Boolean))) return null;
+  let tick = Math.ceil((new Date(tsIso).getTime() + interval * MIN - MIN) / MIN) * MIN;
+  const active = ms => { const d = new Date(ms); return hours[(d.getDay() + 6) % 7][d.getHours()]; };
+  for (let guard = 0; !active(tick); guard++) {
+    if (guard > 200) return null;
+    tick = Math.floor(tick / HOUR) * HOUR + HOUR;  // next whole hour, DST-safe
+  }
+  return new Date(tick + MIN);
+}
+
 function cycleMinutes(count, intervalMin, hours, startMs) {
   if (!count || !(intervalMin > 0)) return 0;
   if (!hours.some(row => row.some(Boolean))) return null;
