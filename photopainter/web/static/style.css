@@ -161,6 +161,90 @@ code { font-family: var(--mono); font-size: 0.95em; }
 /* The top-right controls share one size and one outline. */
 .top-actions .btn { min-height: 0; height: 2.75rem; }
 
+/* Wi-Fi (top right): signal bars + a phone-like network menu. Arcs are
+   dimmed by level; weak signal in amber, no link in red with a slash. */
+.wifi { position: relative; }
+.btn-wifi { padding: 0 var(--s3); }
+.wifi-bars path, .wifi-bars circle { transition: opacity var(--dur) var(--ease); }
+.wifi-bars .wb0 { fill: currentColor; stroke: none; }
+.wifi-bars .wb-off { display: none; }
+[data-level="2"] > .wifi-bars .wb3, .wifi-bars[data-level="2"] .wb3,
+[data-level="1"] > .wifi-bars .wb3, .wifi-bars[data-level="1"] .wb3,
+[data-level="1"] > .wifi-bars .wb2, .wifi-bars[data-level="1"] .wb2 { opacity: 0.25; }
+.btn-wifi[data-level="1"] { color: var(--warn); }
+.btn-wifi[data-level="0"] { color: var(--danger); }
+.btn-wifi[data-level="0"] .wb1, .btn-wifi[data-level="0"] .wb2, .btn-wifi[data-level="0"] .wb3 { opacity: 0.25; }
+.btn-wifi[data-level="0"] .wb-off { display: inline; }
+.wifi-menu {
+  right: 0; top: calc(100% + var(--s2)); width: 24rem; max-width: calc(100vw - 2 * var(--s3));
+  max-height: calc(100vh - 6rem); overflow-y: auto; padding: var(--s3);
+}
+.wifi-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--s2); }
+.wifi-title { font-size: 1.125rem; font-weight: 700; }
+.wifi-rescan {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: var(--tap); height: var(--tap); border: 0; border-radius: 50%;
+  background: none; color: var(--fg); cursor: pointer;
+}
+.wifi-rescan:hover { background: #262626; }
+.wifi-current {
+  display: flex; align-items: center; gap: var(--s3);
+  padding: var(--s3); border-radius: 12px; background: var(--accent-soft);
+}
+.wifi-current > .wifi-bars { color: var(--accent); flex: none; }
+.wifi-current-text { display: grid; min-width: 0; }
+.wifi-ssid { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.wifi-sub { display: flex; align-items: center; gap: var(--s1); flex-wrap: wrap; font-size: var(--fs-min); color: var(--fg-2); }
+.wifi-check { width: 1rem; height: 1rem; color: var(--accent); }
+.wifi-dbm { color: var(--fg-2); opacity: 0.8; }
+.wifi-hint { margin-top: var(--s2); font-size: var(--fs-min); color: var(--fg-2); }
+.wifi-msg { margin-bottom: var(--s3); padding: var(--s2) var(--s3); border-radius: 8px; font-size: var(--fs-min); border-left: 4px solid; }
+.wifi-msg.is-ok { border-color: var(--accent); background: var(--accent-soft); }
+.wifi-msg.is-error { border-color: var(--danger); background: var(--danger-soft); }
+.wifi-msg.is-warn { border-color: var(--warn); background: #2d2200; }
+.wifi-section {
+  display: flex; align-items: center; gap: var(--s2);
+  margin: var(--s4) 0 var(--s1); padding: 0 var(--s1);
+  font-size: var(--fs-min); font-weight: 600; color: var(--fg-2); text-transform: uppercase; letter-spacing: 0.04em;
+}
+.wifi-empty { padding: var(--s2) var(--s1); color: var(--fg-2); font-size: var(--fs-min); }
+.wifi-list { list-style: none; margin: 0; padding: 0; }
+.wifi-item { border-radius: 10px; }
+.wifi-item.is-open { background: #1f1f1f; }
+.wifi-row {
+  display: flex; align-items: center; gap: var(--s3);
+  width: 100%; min-height: var(--tap); padding: var(--s2);
+  background: none; border: 0; border-radius: 10px;
+  color: var(--fg); font: inherit; text-align: left; cursor: pointer;
+}
+.wifi-row:hover { background: #262626; }
+.wifi-row > .wifi-bars { flex: none; }
+.wifi-row > .wifi-ssid { flex: 1; }
+.wifi-lock { width: 1.1rem; height: 1.1rem; color: var(--fg-2); flex: none; }
+.wifi-tag { flex: none; padding: 0.1rem 0.5rem; border-radius: 999px; background: #2a2a2a; font-size: 0.8125rem; color: var(--fg-2); }
+.wifi-form, .wifi-progress { padding: 0 var(--s2) var(--s3); }
+.wifi-pw-label { display: block; margin-bottom: var(--s1); font-size: var(--fs-min); font-weight: 600; }
+.wifi-pw { position: relative; }
+.wifi-pw input { width: 100%; padding-right: 3.25rem; font-size: 1rem; }
+.wifi-eye {
+  position: absolute; right: 2px; top: 50%; transform: translateY(-50%);
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 2.75rem; height: 2.75rem; border: 0; background: none; color: var(--fg-2); cursor: pointer;
+}
+.wifi-eye[aria-pressed="true"] { color: var(--accent); }
+.wifi-actions { display: flex; justify-content: flex-end; gap: var(--s2); margin-top: var(--s3); }
+.wifi-progress { display: flex; align-items: center; gap: var(--s2); font-size: var(--fs-min); }
+.wifi-spin {
+  display: inline-block; width: 1rem; height: 1rem; flex: none;
+  border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%;
+  animation: wifi-spin 0.8s linear infinite;
+}
+@keyframes wifi-spin { to { transform: rotate(360deg); } }
+.wifi-saved { margin-top: var(--s4); font-size: var(--fs-min); }
+.wifi-saved summary { cursor: pointer; padding: var(--s2) var(--s1); color: var(--fg-2); font-weight: 600; }
+.wifi-saved ul { list-style: none; margin: 0; padding: 0; }
+.wifi-saved li { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); padding: var(--s1) var(--s1); }
+
 /* Options menu (top right): vacation mode, language, colour. */
 .options { position: relative; }
 .btn-options { padding: 0 var(--s4); gap: var(--s2); }
@@ -928,6 +1012,17 @@ progress:indeterminate::-moz-progress-bar { background: transparent; }
   .btn-power { padding: 0 var(--s3); }
   .btn-power span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .btn-options { padding: 0 var(--s3); }
+  /* Icon only on a phone: Wi-Fi + Options + Power must fit beside the brand. */
+  .btn-options .options-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .btn-wifi { padding: 0 var(--s2); }
+  /* Wi-Fi menu: full width under the top bar, like the Options menu; the
+     password field gets 16px text so iOS does not zoom in. */
+  .wifi-menu {
+    position: fixed; top: calc(var(--topbar-h) + var(--s2)); left: var(--s3); right: var(--s3);
+    width: auto; max-width: none;
+    max-height: calc(100dvh - var(--topbar-h) - var(--tabbar-h) - 2 * var(--s3) - env(safe-area-inset-bottom, 0px));
+  }
+  .wifi-actions .btn { flex: 1; }
   /* Options menu: full width under the top bar, never over the tab bar;
      colours as a compact 5 × 2 grid of dots (names kept for screen readers). */
   .options-menu {

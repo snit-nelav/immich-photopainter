@@ -18,6 +18,7 @@ import re
 import shutil
 import subprocess
 import zipfile
+from datetime import datetime, timezone
 from pathlib import Path
 
 import requests
@@ -45,6 +46,8 @@ CONFIG_PATH = Path("/etc/photopainter/config.yaml")
 LAST_STATUS_PATH = Path("/var/lib/photopainter/last_status.json")
 UPDATE_STATUS_PATH = Path("/var/lib/photopainter/update_status.json")
 UPDATER_PATH = Path("/usr/local/sbin/photopainter-update")
+WIFI_HELPER = "/usr/local/sbin/photopainter-wifi"
+WIFI_STATUS_PATH = Path("/var/lib/photopainter/wifi_status.json")
 REPO_URL = "https://github.com/snit-nelav/immich-photopainter.git"
 ARCHIVE_REF_RE = re.compile(r"^release-(\d{4})-(\d{2})-(\d{2})-v(\d+)\.(\d+)\.(\d+)$")
 # Oldest archived release the UI may roll back to: earlier ones lack the
@@ -519,6 +522,95 @@ def create_app() -> Flask:
             "updated_at": status.get("updated_at"),
             "pinned": status.get("pinned") or None,
         })
+
+    # ----- Wi-Fi (top-bar menu). NetworkManager needs root outside a desktop
+    # session: everything goes through the root helper photopainter-wifi
+    # (wifi_helper.py), allowed in sudoers for exactly these sub-commands.
+    def _wifi_helper(*args: str, payload: dict | None = None, timeout: int = 45):
+        r = subprocess.run(["sudo", "-n", WIFI_HELPER, *args], input=json.dumps(payload or {}),
+                           capture_output=True, text=True, timeout=timeout)
+        return r
+
+    @app.get("/api/wifi/link")
+    def wifi_link():
+        """Cheap, unprivileged: SSID in use + live signal, for the top-bar
+        icon (polled every 30 s). Level: 0 none, 1 weak, 2 fair, 3 good."""
+        dbm = None
+        try:
+            for line in Path("/proc/net/wireless").read_text().splitlines():
+                parts = line.split()
+                if parts and parts[0] == "wlan0:":
+                    dbm = int(float(parts[3]))
+        except (OSError, ValueError, IndexError):
+            pass
+        ssid = None
+        try:
+            r = subprocess.run(["nmcli", "-t", "-f", "ACTIVE,SSID", "device", "wifi", "list", "--rescan", "no"],
+                               capture_output=True, text=True, timeout=10)
+            for line in r.stdout.splitlines():
+                if line.startswith("yes:"):
+                    ssid = line[4:].replace("\\:", ":").replace("\\\\", "\\")
+                    break
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+        if not ssid:
+            dbm = None
+        level = 0 if dbm is None else 3 if dbm >= -60 else 2 if dbm >= -70 else 1
+        return jsonify({"ssid": ssid, "signal_dbm": dbm, "level": level})
+
+    @app.get("/api/wifi")
+    def wifi_list():
+        """Current link + networks in range. ?rescan=1 asks the radio for a
+        fresh scan (a few seconds); without it NetworkManager's cache is used."""
+        args = ["list"] + (["--rescan"] if request.args.get("rescan") else [])
+        try:
+            r = _wifi_helper(*args)
+            data = json.loads(r.stdout)
+        except (OSError, subprocess.TimeoutExpired, ValueError) as exc:
+            return jsonify({"error": "wifi_unavailable", "details": str(exc)[:200]}), 503
+        return jsonify(data)
+
+    @app.post("/api/wifi/connect")
+    def wifi_connect():
+        """Starts the switch and answers at once: if it works, the frame may
+        leave the network this browser is on. The UI polls /api/wifi/status."""
+        body = request.get_json(silent=True) or {}
+        ssid, password = body.get("ssid"), body.get("password") or ""
+        if not isinstance(ssid, str) or not 1 <= len(ssid.encode()) <= 32:
+            return jsonify({"error": "invalid_ssid"}), 400
+        if not isinstance(password, str) or (password and not 8 <= len(password) <= 64):
+            return jsonify({"error": "invalid_password"}), 400
+        started = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        try:
+            p = subprocess.Popen(["sudo", "-n", WIFI_HELPER, "connect"], stdin=subprocess.PIPE,
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                 text=True, start_new_session=True)
+            # The password travels on the helper's stdin only (never in argv / logs).
+            p.stdin.write(json.dumps({"ssid": ssid, "password": password}))
+            p.stdin.close()
+        except OSError as exc:
+            return jsonify({"error": "start_failed", "details": str(exc)[:200]}), 500
+        return jsonify({"status": "started", "ssid": ssid, "started_at": started}), 202
+
+    @app.get("/api/wifi/status")
+    def wifi_status():
+        try:
+            return jsonify(json.loads(WIFI_STATUS_PATH.read_text(encoding="utf-8")))
+        except (OSError, ValueError):
+            return jsonify({"state": "idle"})
+
+    @app.post("/api/wifi/forget")
+    def wifi_forget():
+        body = request.get_json(silent=True) or {}
+        ssid = body.get("ssid")
+        if not isinstance(ssid, str) or not 1 <= len(ssid.encode()) <= 32:
+            return jsonify({"error": "invalid_ssid"}), 400
+        try:
+            r = _wifi_helper("forget", payload={"ssid": ssid}, timeout=20)
+            data = json.loads(r.stdout or "{}")
+        except (OSError, subprocess.TimeoutExpired, ValueError) as exc:
+            return jsonify({"error": "wifi_unavailable", "details": str(exc)[:200]}), 503
+        return jsonify(data), (409 if data.get("error") == "active" else 400 if data.get("error") else 200)
 
     def _start_updater(unit: str, *args: str):
         cmd = ["sudo", "-n", "/usr/bin/systemd-run", f"--unit={unit}", "--collect",

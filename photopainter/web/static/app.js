@@ -36,6 +36,42 @@ const I18N = {
     // Power menu (top right)
     "power.label": "Power",
     "options.label": "Options",
+    "wifi.title": "Wi-Fi",
+    "wifi.rescan": "Search again",
+    "wifi.btn": "Wi-Fi: {ssid}, {level}",
+    "wifi.btn_off": "Wi-Fi: not connected",
+    "wifi.level1": "weak signal",
+    "wifi.level2": "fair signal",
+    "wifi.level3": "good signal",
+    "wifi.connected": "Connected",
+    "wifi.weak_hint": "The frame is far from the router: photos may load slowly. Moving it closer or adding a Wi-Fi repeater helps.",
+    "wifi.not_connected": "The frame is not connected to Wi-Fi.",
+    "wifi.others": "Other networks",
+    "wifi.searching": "Searching for networks…",
+    "wifi.none": "No other network found.",
+    "wifi.saved_tag": "Saved",
+    "wifi.open_tag": "Open",
+    "wifi.password": "Password",
+    "wifi.show_password": "Show the password",
+    "wifi.connect": "Connect",
+    "wifi.cancel": "Cancel",
+    "wifi.pw_short": "At least 8 characters.",
+    "wifi.enterprise": "Company networks (user name + password) are not supported.",
+    "wifi.leave_warn": "The frame will leave “{cur}”. Afterwards this page only works from a phone or computer on “{ssid}”.",
+    "wifi.connecting": "Connecting to “{ssid}”… up to 1 minute.",
+    "wifi.lost": "The frame no longer answers on this network. That is expected if it joined “{ssid}”: connect this phone to “{ssid}”, then open {url}",
+    "wifi.ok": "Connected to “{ssid}”.",
+    "wifi.err.wrong_password": "Wrong password. Check it and try again.",
+    "wifi.err.not_found": "“{ssid}” is out of range.",
+    "wifi.err.no_ip": "Joined “{ssid}” but the router gave no address.",
+    "wifi.err.timeout": "“{ssid}” did not answer in time.",
+    "wifi.err.failed": "Could not connect to “{ssid}”.",
+    "wifi.err.invalid": "Invalid network name or password.",
+    "wifi.restored": "The frame is back on “{prev}”.",
+    "wifi.saved_title": "Saved networks",
+    "wifi.forget": "Forget",
+    "wifi.forget_confirm": "Forget “{ssid}”? The frame will no longer join it by itself.",
+    "wifi.unavailable": "Wi-Fi settings are not available on this frame.",
     "options.save_note": "Language and colour are kept when you click Save. Vacation mode applies at once.",
     "vacation.label": "Vacation mode",
     "vacation.hint": "When on, the photo no longer changes and stays on the frame.",
@@ -363,6 +399,42 @@ const I18N = {
 
     "power.label": "Marche/arrêt",
     "options.label": "Options",
+    "wifi.title": "Wi-Fi",
+    "wifi.rescan": "Rechercher à nouveau",
+    "wifi.btn": "Wi-Fi : {ssid}, {level}",
+    "wifi.btn_off": "Wi-Fi : non connecté",
+    "wifi.level1": "signal faible",
+    "wifi.level2": "signal moyen",
+    "wifi.level3": "bon signal",
+    "wifi.connected": "Connecté",
+    "wifi.weak_hint": "Le cadre est loin de la box : les photos peuvent arriver lentement. Le rapprocher ou ajouter un répéteur Wi-Fi aide.",
+    "wifi.not_connected": "Le cadre n'est connecté à aucun Wi-Fi.",
+    "wifi.others": "Autres réseaux",
+    "wifi.searching": "Recherche des réseaux…",
+    "wifi.none": "Aucun autre réseau trouvé.",
+    "wifi.saved_tag": "Enregistré",
+    "wifi.open_tag": "Ouvert",
+    "wifi.password": "Mot de passe",
+    "wifi.show_password": "Afficher le mot de passe",
+    "wifi.connect": "Se connecter",
+    "wifi.cancel": "Annuler",
+    "wifi.pw_short": "8 caractères minimum.",
+    "wifi.enterprise": "Les réseaux d'entreprise (identifiant + mot de passe) ne sont pas pris en charge.",
+    "wifi.leave_warn": "Le cadre va quitter « {cur} ». Ensuite, cette page ne marchera que depuis un téléphone ou un ordinateur connecté à « {ssid} ».",
+    "wifi.connecting": "Connexion à « {ssid} »… jusqu'à 1 minute.",
+    "wifi.lost": "Le cadre ne répond plus sur ce réseau. C'est normal s'il a rejoint « {ssid} » : connectez ce téléphone à « {ssid} », puis ouvrez {url}",
+    "wifi.ok": "Connecté à « {ssid} ».",
+    "wifi.err.wrong_password": "Mot de passe incorrect. Vérifiez-le et réessayez.",
+    "wifi.err.not_found": "« {ssid} » est hors de portée.",
+    "wifi.err.no_ip": "« {ssid} » rejoint, mais la box n'a pas donné d'adresse.",
+    "wifi.err.timeout": "« {ssid} » n'a pas répondu à temps.",
+    "wifi.err.failed": "Impossible de se connecter à « {ssid} ».",
+    "wifi.err.invalid": "Nom de réseau ou mot de passe invalide.",
+    "wifi.restored": "Le cadre est revenu sur « {prev} ».",
+    "wifi.saved_title": "Réseaux enregistrés",
+    "wifi.forget": "Oublier",
+    "wifi.forget_confirm": "Oublier « {ssid} » ? Le cadre ne s'y connectera plus tout seul.",
+    "wifi.unavailable": "Les réglages Wi-Fi ne sont pas disponibles sur ce cadre.",
     "options.save_note": "La langue et la couleur sont conservées quand vous cliquez sur Enregistrer. Le mode vacances s'applique tout de suite.",
     "vacation.label": "Mode vacances",
     "vacation.hint": "Activé, la photo ne change plus et reste affichée sur le cadre.",
@@ -685,6 +757,8 @@ function applyI18n() {
   document.documentElement.lang = currentLang;
   $$("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
   $$("[data-i18n-aria]").forEach(el => { el.setAttribute("aria-label", t(el.dataset.i18nAria)); });
+  $$("[data-i18n-title]").forEach(el => { el.title = t(el.dataset.i18nTitle); });
+  if (typeof renderWifiButton === "function") renderWifiButton();
   $("#lang-select").value = currentLang;
   setDocTitle();
 }
@@ -2381,9 +2455,248 @@ async function setVacation(on) {
 $("#btn-vacation").onclick = () => setVacation(!vacation);
 $("#btn-vacation-resume").onclick = () => setVacation(false);
 
+// ----- Wi-Fi menu (top bar): like a phone's Wi-Fi screen -----
+// The current network first, then the others by signal; tap one to open it
+// in place (password field only when needed). Switching is done by the root
+// helper in the background with an automatic return to the previous network
+// on failure; the page polls /api/wifi/status and explains when it loses the
+// frame because the frame joined a network this phone is not on.
+let wifiLink = null;          // {ssid, signal_dbm, level} from /api/wifi/link
+let wifiData = null;          // last /api/wifi payload
+let wifiOpen = null;          // SSID whose row is expanded
+let wifiJob = null;           // {ssid, prev, startedAt, lastSeen, timer, lost}
+let wifiMsg = null;           // {kind, text} shown above the list
+let wifiScanning = false;
+
+function wifiLevelText(level) { return t("wifi.level" + Math.max(1, Math.min(3, level || 1))); }
+
+function renderWifiButton() {
+  const btn = $("#btn-wifi");
+  if (!btn) return;
+  const l = wifiLink;
+  const level = l && l.ssid ? (l.level || 1) : 0;
+  btn.dataset.level = String(level);
+  const label = level ? t("wifi.btn", { ssid: l.ssid, level: wifiLevelText(level) }) : t("wifi.btn_off");
+  btn.title = label;
+  $("#wifi-label").textContent = label;
+}
+
+async function loadWifiLink() {
+  try { wifiLink = await jget("/api/wifi/link"); } catch { /* frame unreachable: keep the last state */ }
+  renderWifiButton();
+}
+
+function wifiBars(level, cls = "") {
+  return `<svg class="icon wifi-bars ${cls}" viewBox="0 0 24 24" aria-hidden="true" data-level="${level}">
+    <path class="wb3" d="M2.5 9a14 14 0 0 1 19 0"/><path class="wb2" d="M5.8 12.6a9.3 9.3 0 0 1 12.4 0"/>
+    <path class="wb1" d="M9.1 16.2a4.6 4.6 0 0 1 5.8 0"/><circle class="wb0" cx="12" cy="19.5" r="1.3"/></svg>`;
+}
+
+function renderWifi() {
+  const body = $("#wifi-body");
+  if (!body) return;
+  const d = wifiData;
+  let html = "";
+  if (wifiMsg) html += `<p class="wifi-msg is-${wifiMsg.kind}" role="status">${escapeHtml(wifiMsg.text)}</p>`;
+  if (!d) {
+    body.innerHTML = html + `<p class="wifi-empty">${escapeHtml(t(wifiScanning ? "wifi.searching" : "wifi.unavailable"))}</p>`;
+    return;
+  }
+  const cur = d.current;
+  if (cur) {
+    html += `<div class="wifi-current">
+      ${wifiBars(cur.level || 1)}
+      <span class="wifi-current-text"><span class="wifi-ssid">${escapeHtml(cur.ssid)}</span>
+      <span class="wifi-sub"><svg class="icon wifi-check" aria-hidden="true"><use href="#i-check"/></svg>${escapeHtml(t("wifi.connected"))} · ${escapeHtml(wifiLevelText(cur.level))}${cur.signal_dbm != null ? ` <span class="wifi-dbm">(${cur.signal_dbm} dBm)</span>` : ""}</span></span>
+    </div>`;
+    if (cur.level === 1) html += `<p class="wifi-hint">${escapeHtml(t("wifi.weak_hint"))}</p>`;
+  } else {
+    html += `<p class="wifi-msg is-warn">${escapeHtml(t("wifi.not_connected"))}</p>`;
+  }
+
+  html += `<p class="wifi-section">${escapeHtml(t("wifi.others"))}${wifiScanning ? ` <span class="wifi-spin" aria-hidden="true"></span>` : ""}</p>`;
+  const others = (d.networks || []).filter(n => !n.active);
+  if (!others.length) {
+    html += `<p class="wifi-empty">${escapeHtml(t(wifiScanning ? "wifi.searching" : "wifi.none"))}</p>`;
+  } else {
+    html += `<ul class="wifi-list">` + others.map(n => wifiRow(n, cur)).join("") + `</ul>`;
+  }
+
+  const saved = (d.saved || []).filter(s => !s.active);
+  if (saved.length) {
+    html += `<details class="wifi-saved"><summary>${escapeHtml(t("wifi.saved_title"))} (${saved.length})</summary><ul>` +
+      saved.map(s => `<li><span class="wifi-ssid">${escapeHtml(s.ssid)}</span>
+        <button type="button" class="btn btn-secondary btn-small wifi-forget" data-ssid="${escapeHtml(s.ssid)}">${escapeHtml(t("wifi.forget"))}</button></li>`).join("") +
+      `</ul></details>`;
+  }
+  // Keep the password the user is typing across re-renders (rescan results).
+  const pw = body.querySelector(".wifi-pw-input");
+  const keep = pw ? { ssid: pw.dataset.ssid, value: pw.value, focus: document.activeElement === pw, type: pw.type } : null;
+  body.innerHTML = html;
+  if (keep) {
+    const again = [...body.querySelectorAll(".wifi-pw-input")].find(i => i.dataset.ssid === keep.ssid);
+    if (again) { again.value = keep.value; again.type = keep.type; if (keep.focus) again.focus(); }
+  }
+}
+
+function wifiRow(n, cur) {
+  const open = wifiOpen === n.ssid;
+  const busy = wifiJob && wifiJob.ssid === n.ssid;
+  const tags = (n.known ? `<span class="wifi-tag">${escapeHtml(t("wifi.saved_tag"))}</span>` : "") +
+    (!n.secure ? `<span class="wifi-tag">${escapeHtml(t("wifi.open_tag"))}</span>` : "");
+  let panel = "";
+  if (open) {
+    const id = "wifi-pw-" + btoa(unescape(encodeURIComponent(n.ssid))).replace(/[^A-Za-z0-9]/g, "");
+    if (busy) {
+      panel = `<p class="wifi-progress"><span class="wifi-spin" aria-hidden="true"></span>${escapeHtml(t("wifi.connecting", { ssid: n.ssid }))}</p>`;
+    } else if (n.enterprise) {
+      panel = `<p class="wifi-hint">${escapeHtml(t("wifi.enterprise"))}</p>`;
+    } else {
+      const needPw = n.secure && !n.known;
+      panel = `<form class="wifi-form" data-ssid="${escapeHtml(n.ssid)}" novalidate>
+        ${needPw ? `<label class="wifi-pw-label" for="${id}">${escapeHtml(t("wifi.password"))}</label>
+        <div class="wifi-pw">
+          <input id="${id}" class="wifi-pw-input" data-ssid="${escapeHtml(n.ssid)}" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" minlength="8" maxlength="64" required>
+          <button type="button" class="wifi-eye" aria-pressed="false" title="${escapeHtml(t("wifi.show_password"))}"><svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg><span class="sr-only">${escapeHtml(t("wifi.show_password"))}</span></button>
+        </div>` : ""}
+        ${cur ? `<p class="wifi-hint">${escapeHtml(t("wifi.leave_warn", { cur: cur.ssid, ssid: n.ssid }))}</p>` : ""}
+        <div class="wifi-actions">
+          <button type="button" class="btn btn-secondary wifi-cancel">${escapeHtml(t("wifi.cancel"))}</button>
+          <button type="submit" class="btn btn-primary">${escapeHtml(t("wifi.connect"))}</button>
+        </div>
+      </form>`;
+    }
+  }
+  return `<li class="wifi-item${open ? " is-open" : ""}">
+    <button type="button" class="wifi-row" data-ssid="${escapeHtml(n.ssid)}" aria-expanded="${open}">
+      ${wifiBars(n.level)}
+      <span class="wifi-ssid">${escapeHtml(n.ssid)}</span>${tags}
+      ${n.secure ? `<svg class="icon wifi-lock" aria-hidden="true"><use href="#i-lock"/></svg>` : ""}
+    </button>${panel}</li>`;
+}
+
+async function loadWifi(rescan) {
+  if (rescan) { wifiScanning = true; renderWifi(); }
+  try {
+    wifiData = await jget("/api/wifi" + (rescan ? "?rescan=1" : ""));
+    if (wifiData.current) wifiLink = { ssid: wifiData.current.ssid, signal_dbm: wifiData.current.signal_dbm, level: wifiData.current.level };
+    renderWifiButton();
+  } catch { if (!wifiData) wifiData = null; }
+  if (rescan) wifiScanning = false;
+  renderWifi();
+}
+
+function openWifiMenu() {
+  wifiMsg = wifiJob ? wifiMsg : null;
+  renderWifi();
+  // Cached list at once, then a fresh scan (a few seconds).
+  loadWifi(false).then(() => loadWifi(true));
+}
+
+async function startWifiConnect(ssid, password) {
+  const prev = wifiData && wifiData.current ? wifiData.current.ssid : null;
+  wifiMsg = null;
+  try {
+    const r = await jpost("/api/wifi/connect", { ssid, password });
+    wifiJob = { ssid, prev, startedAt: r.started_at, lastSeen: Date.now(), lost: false };
+  } catch (e) {
+    wifiMsg = { kind: "error", text: errText(e) };
+    renderWifi();
+    return;
+  }
+  renderWifi();
+  pollWifiJob();
+}
+
+async function pollWifiJob() {
+  const job = wifiJob;
+  if (!job) return;
+  let st = null;
+  try {
+    st = await jget("/api/wifi/status");
+    job.lastSeen = Date.now();
+  } catch { /* the frame is switching, or gone to the other network */ }
+  if (st && st.ssid === job.ssid && st.ts >= job.startedAt && (st.state === "connected" || st.state === "failed")) {
+    wifiJob = null;
+    if (st.state === "connected") {
+      wifiOpen = null;
+      wifiMsg = { kind: "ok", text: t("wifi.ok", { ssid: job.ssid }) };
+    } else {
+      const key = "wifi.err." + (st.error || "failed");
+      let text = t(I18N.en[key] ? key : "wifi.err.failed", { ssid: job.ssid });
+      if (st.restored && st.restored !== job.ssid) text += " " + t("wifi.restored", { prev: st.restored });
+      wifiMsg = { kind: "error", text };
+    }
+    await loadWifi(false);
+    loadWifiLink();
+    if (st.state === "failed" && st.error === "wrong_password") {
+      const input = [...$$(".wifi-pw-input")].find(i => i.dataset.ssid === job.ssid);
+      if (input) { input.select(); input.focus(); }
+    }
+    return;
+  }
+  // No answer for 20 s: most likely the frame joined the new network.
+  if (!job.lost && Date.now() - job.lastSeen > 20000) {
+    job.lost = true;
+    wifiMsg = { kind: "warn", text: t("wifi.lost", { ssid: job.ssid, url: `${location.protocol}//${location.host}/` }) };
+    renderWifi();
+  }
+  // Keep polling for 3 minutes: a failed attempt brings the frame back here.
+  if (Date.now() - job.lastSeen < 180000) setTimeout(pollWifiJob, 2000);
+}
+
+$("#wifi-menu").addEventListener("click", async (e) => {
+  // Clicks re-render the menu: the clicked node is then detached and the
+  // document-level "click outside" handler would close the menu.
+  e.stopPropagation();
+  const row = e.target.closest(".wifi-row");
+  if (row) {
+    if (wifiJob) return;
+    wifiOpen = wifiOpen === row.dataset.ssid ? null : row.dataset.ssid;
+    wifiMsg = null;
+    renderWifi();
+    const input = [...$$(".wifi-pw-input")].find(i => i.dataset.ssid === wifiOpen);
+    if (input) input.focus();
+    return;
+  }
+  if (e.target.closest(".wifi-cancel")) { wifiOpen = null; wifiMsg = null; renderWifi(); return; }
+  const eye = e.target.closest(".wifi-eye");
+  if (eye) {
+    const input = eye.parentElement.querySelector("input");
+    const show = input.type === "password";
+    input.type = show ? "text" : "password";
+    eye.setAttribute("aria-pressed", String(show));
+    input.focus();
+    return;
+  }
+  const forget = e.target.closest(".wifi-forget");
+  if (forget) {
+    const ssid = forget.dataset.ssid;
+    if (!confirm(t("wifi.forget_confirm", { ssid }))) return;
+    try { await jpost("/api/wifi/forget", { ssid }); } catch (err) { wifiMsg = { kind: "error", text: errText(err) }; }
+    loadWifi(false);
+  }
+});
+$("#wifi-menu").addEventListener("submit", (e) => {
+  const form = e.target.closest(".wifi-form");
+  if (!form) return;
+  e.preventDefault();
+  const input = form.querySelector(".wifi-pw-input");
+  const pw = input ? input.value : "";
+  if (input && pw.length < 8) {
+    wifiMsg = { kind: "error", text: t("wifi.pw_short") };
+    renderWifi();
+    const again = [...$$(".wifi-pw-input")].find(i => i.dataset.ssid === form.dataset.ssid);
+    if (again) again.focus();
+    return;
+  }
+  startWifiConnect(form.dataset.ssid, pw);
+});
+$("#btn-wifi-rescan").onclick = (e) => { e.stopPropagation(); if (!wifiScanning) loadWifi(true); };
+
 // ----- Popover menus: power (top right) and "More" (phone tab bar) -----
 function closePopovers(except) {
-  [["#btn-power", "#power-menu"], ["#btn-nav-more", "#more-menu"], ["#btn-options", "#options-menu"]].forEach(([b, m]) => {
+  [["#btn-power", "#power-menu"], ["#btn-nav-more", "#more-menu"], ["#btn-options", "#options-menu"], ["#btn-wifi", "#wifi-menu"]].forEach(([b, m]) => {
     if (m === except) return;
     $(m).hidden = true;
     $(b).setAttribute("aria-expanded", "false");
@@ -2399,6 +2712,11 @@ function togglePopover(btnSel, menuSel) {
 }
 $("#btn-power").onclick = (e) => { e.stopPropagation(); togglePopover("#btn-power", "#power-menu"); };
 $("#btn-options").onclick = (e) => { e.stopPropagation(); togglePopover("#btn-options", "#options-menu"); };
+$("#btn-wifi").onclick = (e) => {
+  e.stopPropagation();
+  togglePopover("#btn-wifi", "#wifi-menu");
+  if (!$("#wifi-menu").hidden) openWifiMenu();
+};
 $("#btn-nav-more").onclick = (e) => { e.stopPropagation(); togglePopover("#btn-nav-more", "#more-menu"); };
 document.addEventListener("click", (e) => {
   if (!e.target.closest(".popover")) closePopovers();
@@ -2406,8 +2724,10 @@ document.addEventListener("click", (e) => {
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
   const wasPower = !$("#power-menu").hidden, wasMore = !$("#more-menu").hidden, wasOptions = !$("#options-menu").hidden;
+  const wasWifi = !$("#wifi-menu").hidden;
   closePopovers();
-  if (wasOptions) $("#btn-options").focus();
+  if (wasWifi) $("#btn-wifi").focus();
+  else if (wasOptions) $("#btn-options").focus();
   else if (wasPower) $("#btn-power").focus();
   else if (wasMore) $("#btn-nav-more").focus();
 });
@@ -2492,6 +2812,7 @@ setupLocalTab();
 applyI18n();
 route(false);
 renderStatus(null);
+loadWifiLink();
 loadAll().catch(e => {
   $("#status-body").innerHTML = `<p class="status-state is-error">${escapeHtml(t("status.problem"))}</p><p class="status-msg">${escapeHtml(t("fb.load_error", { err: e.message }))}</p>`;
 });
@@ -2500,4 +2821,5 @@ setInterval(() => {
   loadRotation();
   if (!updateBusy) loadUpdate();
   loadDisk();
+  loadWifiLink();
 }, 30000);

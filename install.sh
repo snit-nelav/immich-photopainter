@@ -86,6 +86,8 @@ install -o root -g root -m 0755 "$REPO_DIR/update.sh" /usr/local/sbin/photopaint
 rm -f /opt/photopainter/update.sh
 # Wi-Fi watchdog (step 13), root-owned for the same reason.
 install -o root -g root -m 0755 "$REPO_DIR/netwatch.sh" /usr/local/sbin/photopainter-netwatch
+# Wi-Fi menu of the web UI (list / connect / forget), root-owned too.
+install -o root -g root -m 0755 "$REPO_DIR/wifi_helper.py" /usr/local/sbin/photopainter-wifi
 cp "$REPO_DIR/config.yaml.example" /opt/photopainter/
 chown -R "$USER_NAME:$USER_NAME" /opt/photopainter
 
@@ -219,6 +221,15 @@ mkdir -p /var/log/journal
 systemctl restart systemd-journald || true
 # A restart alone keeps writing to /run until the next boot: move it now.
 journalctl --flush || true
+
+# The web UI's Wi-Fi menu: NetworkManager asks polkit auth outside a desktop
+# session, so the web service may run the root helper, and only these
+# sub-commands (connect / forget read their arguments on stdin).
+cat > /etc/sudoers.d/012-photopainter-wifi <<EOF
+$USER_NAME ALL=(root) NOPASSWD: /usr/local/sbin/photopainter-wifi list, /usr/local/sbin/photopainter-wifi list --rescan, /usr/local/sbin/photopainter-wifi connect, /usr/local/sbin/photopainter-wifi forget
+EOF
+chmod 0440 /etc/sudoers.d/012-photopainter-wifi
+visudo -c -f /etc/sudoers.d/012-photopainter-wifi >/dev/null
 
 # --- 14. (Re)start: restart, not start, so a re-run loads the new code ---
 systemctl restart photopainter-web.service
